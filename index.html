@@ -62,7 +62,8 @@ const road={x:54,w:312,lanes:3},laneW=road.w/road.lanes;
 let state='ready',score=0,best=Number(localStorage.getItem('neonSprintBest')||0),speed=300,roadOffset=0,last=0,carTimer=0,itemTimer=0,shake=0,flash=0,crashTime=0;
 let accelerating=false,braking=false,steering=0,turboUntil=0,shield=false,toast='',toastUntil=0;
 let player={x:road.x+road.w/2,vx:0,y:548},cars=[],items=[],particles=[];
-let soundEnabled=true,audioCtx=null,masterGain=null,engineOsc=null,engineFilter=null,engineGain=null,brakeNoiseGain=null,musicBus=null,ambientBus=null,surfGain=null,musicTimer=null,musicStep=0,nextMusicAt=0,gullAt=0;
+let soundEnabled=true,audioCtx=null,masterGain=null,engineOsc=null,engineFilter=null,engineGain=null,brakeNoiseGain=null,ambientBus=null,surfGain=null,gullAt=0;
+const bgMusic=new Audio('coastal-drive.wav');bgMusic.loop=true;bgMusic.preload='auto';bgMusic.volume=.32;
 bestEl.textContent=String(best).padStart(4,'0');
 const laneX=l=>road.x+laneW*l+laneW/2;
 function resizeCanvas(){let r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);if(r.width<1)return;let w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;ctx.setTransform(w/W,0,0,h/H,0,0)}}
@@ -71,7 +72,7 @@ function roundedRect(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,
 function initAudio(){
 if(audioCtx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
 audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=soundEnabled ? 0.75 : 0;masterGain.connect(audioCtx.destination);
-musicBus=audioCtx.createGain();musicBus.gain.value=.38;musicBus.connect(masterGain);ambientBus=audioCtx.createGain();ambientBus.gain.value=0;ambientBus.connect(masterGain);
+ambientBus=audioCtx.createGain();ambientBus.gain.value=0;ambientBus.connect(masterGain);
 engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=420;engineGain=audioCtx.createGain();engineGain.gain.value=0;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(masterGain);engineOsc.start();
 const length=audioCtx.sampleRate*3,buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=Math.random()*2-1;
 const noise=audioCtx.createBufferSource();noise.buffer=buffer;noise.loop=true;const seaFilter=audioCtx.createBiquadFilter();seaFilter.type='lowpass';seaFilter.frequency.value=720;surfGain=audioCtx.createGain();surfGain.gain.value=.1;noise.connect(seaFilter);seaFilter.connect(surfGain);surfGain.connect(ambientBus);noise.start();
@@ -88,20 +89,10 @@ function playNitro(){noiseBurst(.34,.13,1150);tone(170,610,.28,'sawtooth',.06)}
 function playShield(){tone(610,850,.14,'triangle',.075);tone(850,1240,.2,'sine',.07,.12)}
 function playCrash(){tone(125,38,.52,'sawtooth',.16);noiseBurst(.25,.14,260);if(engineOsc&&audioCtx)engineOsc.frequency.setTargetAtTime(42,audioCtx.currentTime,.04)}
 function playRecord(){tone(520,720,.13,'triangle',.07);tone(720,960,.16,'triangle',.07,.13);tone(960,1420,.27,'sine',.075,.28)}
-function musicNote(freq,when,duration,wave='triangle',level=.095){if(!audioCtx||!musicBus)return;let osc=audioCtx.createOscillator(),env=audioCtx.createGain();osc.type=wave;osc.frequency.setValueAtTime(freq,when);env.gain.setValueAtTime(.0001,when);env.gain.exponentialRampToValueAtTime(level,when+Math.min(.035,duration*.2));env.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(env);env.connect(musicBus);osc.start(when);osc.stop(when+duration+.025)}
-function midiHz(n){return 440*Math.pow(2,(n-69)/12)}
-const musicChords=[{root:60,tones:[0,4,7,11]},{root:55,tones:[0,4,7,9]},{root:57,tones:[0,3,7,10]},{root:53,tones:[0,4,7,11]}],musicPattern=[0,1,2,3,2,1,3,2];
-function scheduleMusic(){if(!audioCtx||!soundEnabled||state!=='playing')return;let ahead=audioCtx.currentTime+.16,stepSeconds=60/106/2;while(nextMusicAt<ahead){let pos=musicStep%32,bar=Math.floor(pos/8),step=pos%8,chord=musicChords[bar%4],degree=musicPattern[step],note=chord.root+12+chord.tones[degree];musicNote(midiHz(note),nextMusicAt,.23,'triangle',.11);if(step===0||step===4){musicNote(midiHz(chord.root-12),nextMusicAt,.38,'sine',.12);musicNote(112,nextMusicAt,.11,'sine',.075)}if(step===2||step===6)musicNote(midiHz(chord.root+chord.tones[2]+24),nextMusicAt,.075,'sine',.027);nextMusicAt+=stepSeconds;musicStep++}}
-function startMusic(){if(!audioCtx||!soundEnabled)return;stopMusic();musicStep=0;nextMusicAt=audioCtx.currentTime+.08;musicTimer=setInterval(scheduleMusic,45)}
-function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+function startMusic(){if(!soundEnabled||state!=='playing')return;bgMusic.muted=false;if(bgMusic.paused){bgMusic.currentTime=0;let playAttempt=bgMusic.play();if(playAttempt&&playAttempt.catch)playAttempt.catch(()=>{})}}
+function stopMusic(){bgMusic.pause();bgMusic.currentTime=0}
 function playGull(){if(!soundEnabled)return;initAudio();if(!audioCtx)return;let now=audioCtx.currentTime,osc=audioCtx.createOscillator(),env=audioCtx.createGain();osc.type='sine';osc.frequency.setValueAtTime(1500,now);osc.frequency.exponentialRampToValueAtTime(2100,now+.13);osc.frequency.exponentialRampToValueAtTime(1320,now+.36);env.gain.setValueAtTime(.0001,now);env.gain.exponentialRampToValueAtTime(.026,now+.04);env.gain.exponentialRampToValueAtTime(.0001,now+.38);osc.connect(env);env.connect(ambientBus);osc.start(now);osc.stop(now+.4)}
-function setSound(on){soundEnabled=on;soundToggle.textContent=on?'🔊':'🔇';soundToggle.setAttribute('aria-label',on?'소리 끄기':'소리 켜기');if(on){initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();if(masterGain)masterGain.gain.setTargetAtTime(.75,audioCtx.currentTime,.03);if(state==='playing'&&!musicTimer)startMusic()}else if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.03)}
-function updateAudio(t){
-if(!audioCtx)return;if(audioCtx.state==='suspended'&&soundEnabled)audioCtx.resume();let now=audioCtx.currentTime;
-let engineLevel=state==='playing' ? 0.045 : (state==='crashing' ? 0.015 : 0);engineGain.gain.setTargetAtTime(engineLevel,now,.08);
-engineOsc.frequency.setTargetAtTime(58+speed*.22+(accelerating?12:0),now,.07);engineFilter.frequency.setTargetAtTime(260+speed*.82,now,.08);
-brakeNoiseGain.gain.setTargetAtTime(state==='playing'&&braking ? 0.024 : 0,now,.06);if(ambientBus)ambientBus.gain.setTargetAtTime(state==='playing' ? 0.32 : 0,now,.35)
-}
+function setSound(on){soundEnabled=on;soundToggle.textContent=on?'🔊':'🔇';soundToggle.setAttribute('aria-label',on?'소리 끄기':'소리 켜기');bgMusic.muted=!on;if(on){initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();if(masterGain)masterGain.gain.setTargetAtTime(.75,audioCtx.currentTime,.03);if(state==='playing'&&bgMusic.paused)startMusic()}else if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.03)}
 function car(x,y,color,playerCar=false,turn=0){
 ctx.save();ctx.translate(x,y);if(playerCar)ctx.rotate(Math.max(-.18,Math.min(.18,turn*.00048)));ctx.shadowColor=color;ctx.shadowBlur=playerCar?18:10;
 roundedRect(-20,-34,40,68,9,color,'#ffffff55');ctx.shadowBlur=0;
