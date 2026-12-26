@@ -42,6 +42,31 @@ button:active{transform:translateY(1px)}
 #entry:not([hidden])+#start{box-shadow:none;background:transparent;color:#17434c;text-decoration:underline;font-size:14px;padding:5px}
 @media(max-width:440px){.brand span{font-size:17px}.brand{font-size:9px}.stats{gap:6px}.stat b{font-size:14px}.stat small{letter-spacing:0;font-size:8px}.head-right{gap:5px}.board{padding:8px 10px;gap:8px}body{padding:8px}}
 @media(max-height:1100px) and (min-width:600px){.game-shell{width:min(100%,max(300px,calc((100dvh - 270px)*.61765)));margin:auto}}
+[hidden]{display:none!important}
+.overlay{padding:12px;overflow:auto;background:linear-gradient(#dff9f2db,#fff5dbe8);align-items:safe center}
+.panel{width:100%;max-width:390px}
+.overlay.choosing{background:linear-gradient(155deg,#eafffaed,#e6f5f4f7 52%,#ffefcdec)}
+.choosing h1{font-size:clamp(25px,5vw,34px);letter-spacing:-.055em;margin:8px 0 14px}
+.choosing #message{display:none}
+.fleet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.model{color:#193941;position:relative;background:#ffffffd9;border:2px solid #b5d6d6;box-shadow:0 3px 0 #10454c0a;padding:7px 4px;border-radius:14px;letter-spacing:0;transition:background .15s,border-color .15s}
+.model[aria-pressed=true]{border-color:#087a83;background:#d1f9ed;box-shadow:0 3px 0 #09737d}
+.model[aria-pressed=true]:after{content:"✓";position:absolute;right:5px;top:5px;background:#076b74;color:white;border-radius:50%;font:900 12px/18px system-ui;width:18px}
+.model svg{display:block;width:87%;height:clamp(42px,6.3vh,66px);margin:auto}
+.model b,.model small{display:block}
+.model b{font-size:15px}.model small{font-size:12px;color:#42626b;margin-top:2px}
+#spec{display:grid;min-height:64px;place-content:center;margin:11px 0 9px;border-radius:11px;background:#143947;color:#fff;line-height:1.5;font-size:13px;padding:6px 8px;word-break:keep-all}
+#spec b{color:#ffdb83;font:700 12px/1.6 system-ui}
+#changeCar{display:block;background:transparent;border:1px solid #7ba6ab;color:#18404a;box-shadow:none;margin:12px auto 0;padding:9px 18px}
+.choosing #start{width:100%}
+#power{position:absolute;bottom:1.6%;left:50%;transform:translateX(-50%);width:68%;height:8.2%;min-height:36px;background:#102f39f5;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--accent);border-radius:12px;overflow:hidden;padding:0 4px;color:white;letter-spacing:0;font-size:clamp(12px,2.5vw,15px);touch-action:none;user-select:none;box-shadow:0 3px 10px #11283140}
+#power i{position:absolute;bottom:0;left:0;width:100%;height:4px;background:var(--accent);transform-origin:left}
+#powerStatus{color:var(--accent);font-variant-numeric:tabular-nums;font-size:12px}
+#power kbd{font:700 10px system-ui;padding:2px 4px;border:1px solid #aac9cf;border-radius:4px}
+#power:disabled{cursor:default}
+@media(pointer:coarse),(max-width:360px){#power kbd{display:none}}
+@media(max-height:850px){.hint{margin-top:4px}.controls{margin-top:7px}.controls button{height:44px}}
+@media(max-height:690px){.model svg{height:36px}.model{padding:4px}.choosing h1{margin:5px 0 9px}}
 </style>
 </head>
 <body>
@@ -61,12 +86,17 @@ button:active{transform:translateY(1px)}
 </aside>
 <section class="game-shell">
 <canvas id="game" width="420" height="680" aria-label="코스트 런 5차선 해안 도로 레이싱"></canvas>
-<div class="overlay" id="overlay"><div class="panel"><div class="eyebrow">SUNSHINE DRIVE • ENDLESS RACE</div><h1 id="title">시동을<br>걸어봐.</h1><p id="message">5차선 해안 도로에서 차량을 피하세요.<br>차선을 걸치면 양쪽 차량과 부딪힐 수 있어요.</p>
+<button id="power" hidden type="button"><kbd>SPACE</kbd><span id="powerName"></span><span id="powerStatus"></span><i aria-hidden="true"></i></button>
+<div class="overlay choosing" id="overlay"><div class="panel"><div class="eyebrow" id="caption">COAST RUN / GARAGE</div><h1 id="title">차량을 선택하세요</h1>
+<div id="garage">
+<div class="fleet" role="group" aria-label="레이싱 차량 선택"></div>
+<div id="spec" aria-live="polite"></div>
+</div><p id="message">5차선 해안 도로에서 차량을 피하세요.<br>차선을 걸치면 양쪽 차량과 부딪힐 수 있어요.</p>
 <form id="entry" hidden>
 <label for="nickname">전광판에 올릴 닉네임</label>
 <div><input id="nickname" autocomplete="off" maxlength="12" required placeholder="최대 12자"><button type="submit">등록</button></div>
 </form>
-<button id="start">레이스 시작</button></div></div>
+<button id="start">레이스 시작</button><button id="changeCar" hidden>차량 변경</button></div></div>
 </section>
 <div class="controls">
 <button id="left" aria-label="왼쪽 조향">◀ 조향</button>
@@ -74,7 +104,7 @@ button:active{transform:translateY(1px)}
 <button class="accel" id="accel" aria-label="가속">⚡ 가속</button>
 <button class="brake" id="brake" aria-label="브레이크">▼ 브레이크</button>
 </div>
-<div class="hint">← → / A D 연속 조향 · W 가속 · S 브레이크<br>조향·가속·브레이크는 누르고 있는 동안 작동합니다</div>
+<div class="hint">← → / A D 연속 조향 · W 가속 · S 브레이크<br>Space / 전용 아이템 버튼 · 효과 종료 후 12초 충전</div>
 </main>
 <script>
 (()=>{
@@ -82,6 +112,52 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=420,H
 const scoreEl=document.getElementById('score'),speedEl=document.getElementById('speed'),bestEl=document.getElementById('best');
 const overlay=document.getElementById('overlay'),title=document.getElementById('title'),message=document.getElementById('message'),startBtn=document.getElementById('start');
 const accelBtn=document.getElementById('accel'),brakeBtn=document.getElementById('brake'),leftBtn=document.getElementById('left'),rightBtn=document.getElementById('right'),soundToggle=document.getElementById('soundToggle');
+const garage=document.getElementById('garage'),fleet=garage.querySelector('.fleet');
+const spec=document.getElementById('spec'),changeCar=document.getElementById('changeCar'),caption=document.getElementById('caption');
+const power=document.getElementById('power'),powerName=document.getElementById('powerName'),powerStatus=document.getElementById('powerStatus'),meter=power.querySelector('i');
+const models=[
+  {id:'dash',name:'블레이즈',item:'불꽃 돌진',color:'#f34c30',accent:'#ffbc70',duration:2.5,
+   detail:'2.5초간 무적 상태로 질주하며 앞차를 돌파합니다.',
+   body:'M7 39L14 30 47 26 69 13 97 12 120 24 147 30 154 38 151 44H7Z',glass:'M53 26L71 16H96L113 25Z'},
+  {id:'pulse',name:'타이탄',item:'충격파',color:'#ffbb27',accent:'#ffe477',duration:0,
+   detail:'화면에 보이는 앞차를 한 번에 밀어냅니다.',
+   body:'M6 42V20L25 19 31 7H97L117 22 148 25 154 42 148 47H9Z',glass:'M31 21L35 10H95L110 22Z'},
+  {id:'slow',name:'미라지',item:'타임 슬로우',color:'#4277ef',accent:'#99deff',duration:4,
+   detail:'4초간 도로와 상대 차량만 절반 속도로 움직입니다.',
+   body:'M5 36L12 26 32 24 49 12 90 12 119 26 145 29 155 40 146 45H8Z',glass:'M40 25L53 15H88L110 26Z'},
+  {id:'magnet',name:'볼트',item:'점수 자석',color:'#16b692',accent:'#88ffd8',duration:6,
+   detail:'6초간 전 차로의 아이템을 끌어오고 추월 점수를 두 배로 받습니다.',
+   body:'M9 42L12 19 28 9 86 9 117 25 142 28 151 43 143 46H13Z',glass:'M19 23L31 12H84L106 25Z'}
+];
+const recharge=12;
+let model=models[0],active=0,cooldown=0,wave=0;
+function portrait(m){
+  return `<svg viewBox="0 0 160 60" aria-hidden="true">
+    <ellipse cx="80" cy="50" rx="74" ry="5" fill="#164c5933"/>
+    ${m.id==='dash'?'<path d="M8 19H34L29 23H24V31H20V23H8Z" fill="#183744"/>':''}
+    <path d="${m.body}" fill="${m.color}" stroke="#203848" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="${m.glass}" fill="#18384c"/><path d="M68 13V26" stroke="${m.color}" stroke-width="3"/>
+    <path d="M16 30L126 29 93 34Z" fill="white" opacity=".72"/>
+    <path d="M45 42H109" stroke="#163745" stroke-width="5"/>
+    <path d="M135 32H148L151 36H140Z" fill="#fffbd5"/>
+    ${[34,124].map(x=>`<circle cx="${x}" cy="43" r="12" fill="#132832"/><circle cx="${x}" cy="43" r="7" fill="#aeccd4"/><circle cx="${x}" cy="43" r="4" fill="#355563"/>`).join('')}
+  </svg>`;
+}
+function choose(m){
+  model=m;
+  Array.from(fleet.children).forEach((btn,i)=>btn.setAttribute('aria-pressed',String(models[i]===m)));
+  spec.innerHTML='<b>'+m.item+' · 재충전 12초</b>'+m.detail;
+  power.style.setProperty('--accent',m.accent);
+  powerName.textContent=m.item;
+}
+for(const m of models){
+  const btn=document.createElement('button');
+  btn.className='model';
+  btn.innerHTML=portrait(m)+'<b>'+m.name+'</b><small>'+m.item+'</small>';
+  btn.addEventListener('click',()=>choose(m));
+  fleet.append(btn);
+}
+choose(model);
 const road={x:54,w:312,lanes:5},laneW=road.w/road.lanes;
 const lanes=Array.from({length:road.lanes},(_,i)=>i);
 let laneBag=[],openLane=Math.floor(road.lanes/2);
@@ -176,7 +252,22 @@ roundedRect(-14,-19,28,27,7,playerCar?'#123745':'#172b39','#ffffff44');
 ctx.fillStyle='#dffcff';ctx.fillRect(-14,-29,8,4);ctx.fillRect(6,-29,8,4);
 ctx.fillStyle='#ff315e';ctx.fillRect(-14,25,8,4);ctx.fillRect(6,25,8,4);
 ctx.fillStyle='#06111a';ctx.fillRect(-23,-21,4,14);ctx.fillRect(19,-21,4,14);ctx.fillRect(-23,11,4,14);ctx.fillRect(19,11,4,14);
-if(playerCar){ctx.fillStyle='#b7fbff';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(5,2);ctx.lineTo(0,0);ctx.lineTo(-5,2);ctx.closePath();ctx.fill()}
+if(playerCar){
+  if(model.id==='dash'){
+    ctx.fillStyle='#fff4df';for(const x of [-6,2]){ctx.fillRect(x,-33,4,13);ctx.fillRect(x,9,4,16)}
+    roundedRect(-21,26,42,5,2,'#2b3038');
+  }else if(model.id==='pulse'){
+    roundedRect(-21,-34,42,5,2,'#343f48');roundedRect(-21,29,42,5,2,'#343f48');
+    for(const x of [-18,15])roundedRect(x,-17,3,37,1,'#343f48');
+    roundedRect(-12,11,24,10,2,'#544736');
+  }else if(model.id==='slow'){
+    ctx.strokeStyle='#cbf7ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-15,20);ctx.lineTo(0,12);ctx.lineTo(15,20);ctx.stroke();
+    roundedRect(-18,29,36,4,2,'#112a52');
+  }else{
+    roundedRect(-13,11,26,12,4,'#103f44');
+    ctx.fillStyle='#a0ffda';for(const x of [-7,-1,5])ctx.fillRect(x,13,3,8);
+  }
+  ctx.fillStyle='#b7fbff';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(5,2);ctx.lineTo(0,0);ctx.lineTo(-5,2);ctx.closePath();ctx.fill()}
 ctx.restore()
 }
 function drawPalm(x,y,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#997247';ctx.beginPath();ctx.moveTo(-2,3);ctx.quadraticCurveTo(0,-8,2,-22);ctx.lineTo(5,-22);ctx.quadraticCurveTo(3,-8,4,3);ctx.closePath();ctx.fill();ctx.fillStyle='#2f8a58';for(let i=0;i<7;i++){let a=i*Math.PI/3.5;ctx.beginPath();ctx.ellipse(3+Math.cos(a)*10,-23+Math.sin(a)*8,11,3,a,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#f2bf4f';ctx.beginPath();ctx.arc(3,-23,4,0,Math.PI*2);ctx.fill();ctx.restore()}
@@ -193,8 +284,70 @@ ctx.fillStyle='rgba(255,255,255,.65)';for(let l=1;l<road.lanes;l++)for(let y=-76
 ctx.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<10;i++){let y=(i*83+roadOffset*1.1)%H;ctx.fillRect(road.x+14,y,2,18)}
 if(speed>440){ctx.strokeStyle='rgba(220,252,255,'+Math.min(.3,(speed-440)/1250)+')';ctx.lineWidth=1;for(let i=0;i<12;i++){let y=(i*73+roadOffset*1.9)%H,x=road.x+12+(i*47)%(road.w-24);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+16+speed/55);ctx.stroke()}}
 }
-function drawItem(it,t){let x=laneX(it.lane),y=it.y,color=it.type==='nitro'?'#00afc8':'#9862d5';ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(t/450)*.12);ctx.shadowColor=color;ctx.shadowBlur=17+Math.sin(t/150)*4;ctx.fillStyle=color;ctx.beginPath();if(it.type==='nitro'){ctx.moveTo(0,-17);ctx.lineTo(13,0);ctx.lineTo(0,17);ctx.lineTo(-13,0)}else{for(let i=0;i<8;i++){let a=i*Math.PI/4;ctx.lineTo(Math.cos(a)*(i%2?8:16),Math.sin(a)*(i%2?8:16))}}ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#06131c';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.type==='nitro'?'N':'S',0,1);ctx.restore()}
-function draw(t){ctx.save();if(shake>0){let f=shake/14;ctx.translate(Math.sin(t*.075)*shake*f,Math.cos(t*.091)*shake*f)}drawRoad();items.forEach(it=>drawItem(it,t));cars.forEach(c=>car(laneX(c.lane),c.y,c.color));car(player.x,player.y,t<turboUntil?'#ffd54f':'#f36e55',true,player.vx);
+function drawItem(it,t){let x=it.x??laneX(it.lane),y=it.y,color=it.type==='nitro'?'#00afc8':'#9862d5';ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(t/450)*.12);ctx.shadowColor=color;ctx.shadowBlur=17+Math.sin(t/150)*4;ctx.fillStyle=color;ctx.beginPath();if(it.type==='nitro'){ctx.moveTo(0,-17);ctx.lineTo(13,0);ctx.lineTo(0,17);ctx.lineTo(-13,0)}else{for(let i=0;i<8;i++){let a=i*Math.PI/4;ctx.lineTo(Math.cos(a)*(i%2?8:16),Math.sin(a)*(i%2?8:16))}}ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#06131c';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.type==='nitro'?'N':'S',0,1);ctx.restore()}
+function updatePower(){
+  const busy=active>0||cooldown>0;
+  power.disabled=busy;
+  const label=active>0?'사용 중 '+active.toFixed(1)+'초':cooldown>0?'충전 '+Math.ceil(cooldown)+'초':'사용 가능';
+  if(powerStatus.textContent!==label)powerStatus.textContent=label;
+  const ratio=active>0?active/model.duration:1-cooldown/recharge;
+  meter.style.transform='scaleX('+ratio+')';
+}
+function usePower(){
+  if(state!=='playing'||active>0||cooldown>0)return;
+  active=model.duration;
+  cooldown=recharge;
+  if(model.id==='pulse'){
+    wave=.55;
+    cars=cars.filter(c=>{
+      if(c.y < -34 || c.y>player.y+34)return true;
+      burst(laneX(c.lane),c.y,[model.accent,'white',c.color],14);
+      score+=35;
+      return false;
+    });
+    shake=7;noiseBurst(.4,.15,450);tone(230,42,.48,'triangle',.18);
+  }else if(model.id==='dash'){
+    noiseBurst(.55,.16,860);tone(100,740,.5,'sawtooth',.07);
+  }else if(model.id==='slow'){
+    tone(900,150,.56,'sine',.12);tone(650,100,.52,'triangle',.08,.1);
+  }else{
+    tone(340,980,.28,'sine',.1);tone(490,1350,.28,'sine',.08,.12);
+  }
+  setToast(model.item+' 발동!',performance.now());
+  updatePower();
+}
+function drawPower(t){
+  if(state!=='playing')return;
+  ctx.save();
+  if(active>0 && model.id==='slow'){
+    ctx.fillStyle='rgba(56,126,255,.18)';ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle=model.accent;ctx.lineWidth=3;ctx.setLineDash([3,7]);
+    ctx.beginPath();ctx.arc(player.x,player.y,48,-Math.PI/2,2*Math.PI*active/model.duration-Math.PI/2);ctx.stroke();
+  }
+  if(active>0 && model.id==='magnet'){
+    ctx.strokeStyle=model.accent;ctx.lineWidth=3;
+    for(let i=0;i<3;i++){
+      const f=(t/950+i/3)%1;ctx.globalAlpha=f;
+      ctx.beginPath();ctx.ellipse(player.x,player.y,38+(1-f)*230,44+(1-f)*65,0,0,Math.PI*2);ctx.stroke();
+    }
+  }
+  if((active>0 && model.id==='dash') || t<turboUntil){
+    const dash=active>0 && model.id==='dash';
+    ctx.fillStyle=dash?'#ffb528':'#5ffaff';
+    ctx.shadowBlur=15;ctx.shadowColor=ctx.fillStyle;
+    for(const side of [-1,1]){
+      const x=player.x+side*11;
+      ctx.beginPath();ctx.moveTo(x-6,player.y+31);ctx.lineTo(x,player.y+(dash?87:59)+Math.sin(t/31)*7);ctx.lineTo(x+6,player.y+31);ctx.fill();
+    }
+    if(dash){ctx.strokeStyle='#fff7b3';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(player.x,player.y,34,49,0,0,2*Math.PI);ctx.stroke()}
+  }
+  if(wave>0){
+    ctx.strokeStyle=model.accent;ctx.lineWidth=10;ctx.globalAlpha=wave/.55;
+    ctx.beginPath();ctx.arc(player.x,player.y,24+620*(1-wave/.55),0,2*Math.PI);ctx.stroke();
+  }
+  ctx.restore();
+}
+function draw(t){ctx.save();if(shake>0){let f=shake/14;ctx.translate(Math.sin(t*.075)*shake*f,Math.cos(t*.091)*shake*f)}drawRoad();items.forEach(it=>drawItem(it,t));cars.forEach(c=>car(laneX(c.lane),c.y,c.color));drawPower(t);car(player.x,player.y,model.color,true,player.vx);
 if(shield){ctx.save();ctx.strokeStyle='#9862d5';ctx.lineWidth=4;ctx.shadowColor='#9862d5';ctx.shadowBlur=18;ctx.beginPath();ctx.ellipse(player.x,player.y,31,46,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
 particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
 if(flash>0){ctx.fillStyle='rgba(255,55,95,'+Math.min(.5,flash/24)+')';ctx.fillRect(0,0,W,H)}
@@ -231,19 +384,37 @@ function setToast(s,t){toast=s;toastUntil=t+1050}
 function impact(c,t){burst(player.x,player.y,['#45f3ff','#fff','#ff4b91','#ffc466'],32);shake=14;flash=22;if(shield){shield=false;cars.splice(cars.indexOf(c),1);setToast('실드 발동! 충돌 방어',t);playShield();return false}state='crashing';crashTime=t;playCrash();return true}
 function updateUI(){scoreEl.textContent=String(Math.floor(score)).padStart(4,'0');speedEl.textContent=String(Math.round(speed*.42));accelBtn.classList.toggle('active',accelerating);brakeBtn.classList.toggle('active',braking);leftBtn.classList.toggle('active',steering<0);rightBtn.classList.toggle('active',steering>0)}
 function update(dt,t){
-let target=braking?80:(t<turboUntil?700:(accelerating?520:300));speed+=(target-speed)*(1-Math.exp(-4.2*dt));
+wave=Math.max(0,wave-dt);
+if(active>0)active=Math.max(0,active-dt);
+else if(cooldown>0)cooldown=Math.max(0,cooldown-dt);
+updatePower();
+const dash=active>0 && model.id==='dash',magnet=active>0 && model.id==='magnet';
+const worldDt=active>0 && model.id==='slow'?dt*.5:dt;
+let target=braking?80:dash?780:(t<turboUntil?700:(accelerating?520:300));speed+=(target-speed)*(1-Math.exp(-4.2*dt));
 let targetV=steering*315;player.vx+=(targetV-player.vx)*(1-Math.exp(-(steering?12:14)*dt));player.x+=player.vx*dt;let minX=road.x+28,maxX=road.x+road.w-28;if(player.x<minX){player.x=minX;player.vx=Math.max(0,player.vx)}if(player.x>maxX){player.x=maxX;player.vx=Math.min(0,player.vx)}
-roadOffset+=speed*dt;score+=dt*(speed/300)*36;
-const travel=speed*.82*dt;
+roadOffset+=speed*worldDt;score+=worldDt*(speed/300)*36;
+const travel=speed*.82*worldDt;
 rowDistance-=travel;
 if(rowDistance<=0){spawnTraffic();rowDistance=Math.max(305,380-score*.045)+Math.random()*35}
-for(let i=cars.length-1;i>=0;i--){let c=cars[i];c.y+=travel;if(c.y>H+60){cars.splice(i,1);score+=35;continue}if(touchesCar(c)){if(impact(c,t))break}}
+for(let i=cars.length-1;i>=0;i--){let c=cars[i];c.y+=travel;if(c.y>H+60){cars.splice(i,1);score+=magnet?70:35;continue}if(touchesCar(c)){
+  if(dash){burst(laneX(c.lane),c.y,[c.color,'#ffe28a','#fff'],15);cars.splice(i,1);score+=35;continue}
+  if(impact(c,t))break
+}}
 if(state==='crashing')return;
-for(let i=items.length-1;i>=0;i--){let it=items[i];it.y+=travel;if(it.y>H+30){items.splice(i,1);continue}if(Math.abs(laneX(it.lane)-player.x)<32&&Math.abs(it.y-player.y)<45){if(it.type==='nitro'){turboUntil=t+3200;setToast('니트로! 가속 3초',t);playNitro()}else{shield=true;setToast('실드 획득! 충돌 1회 방어',t);playShield()}burst(laneX(it.lane),it.y,[it.type==='nitro'?'#00afc8':'#9862d5','#fff'],15);items.splice(i,1)}}
+for(let i=items.length-1;i>=0;i--){let it=items[i];it.y+=travel;
+if(magnet && Math.abs(it.y-player.y)<145)it.pulled=true;
+if(it.pulled){
+  it.x??=laneX(it.lane);
+  it.x+=(player.x-it.x)*(1-Math.exp(-20*dt));
+  it.y+=(player.y-it.y)*(1-Math.exp(-15*dt));
+}
+if(it.y>H+30){items.splice(i,1);continue}if(Math.abs((it.x??laneX(it.lane))-player.x)<32&&Math.abs(it.y-player.y)<45){if(it.type==='nitro'){turboUntil=t+3200;setToast('니트로! 가속 3초',t);playNitro()}else{shield=true;setToast('실드 획득! 충돌 1회 방어',t);playShield()}burst(it.x??laneX(it.lane),it.y,[it.type==='nitro'?'#00afc8':'#9862d5','#fff'],15);items.splice(i,1)}}
 particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=350*dt;p.life-=dt});particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-38*dt);flash=Math.max(0,flash-52*dt);updateUI()
 }
 function finishCrash(){
-  stopMusic();state='over';accelerating=braking=false;steering=0;
+  stopMusic();state='over';
+  power.hidden=true;changeCar.hidden=false;
+  caption.textContent=model.name+' / 레이스 결과';accelerating=braking=false;steering=0;
   updateUI();readLeader();
   const points=Math.floor(score),won=points>leader.score;
   if(won){
@@ -259,18 +430,42 @@ function finishCrash(){
   if(pending)nickname.focus({preventScroll:true});
 }
 function frame(t){resizeCanvas();let dt=last?Math.min((t-last)/1000,.05):0;last=t;if(state==='playing'){if(t>gullAt){playGull();gullAt=t+15000+Math.random()*13000}update(dt,t)}else if(state==='crashing'){particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=350*dt;p.life-=dt});particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-38*dt);flash=Math.max(0,flash-52*dt);if(t-crashTime>680)finishCrash()}updateAudio(t);draw(t);requestAnimationFrame(frame)}
-function begin(){if(state==='playing'||state==='crashing')return;pending=null;entry.hidden=true;startBtn.blur();initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();score=0;speed=300;cars=[];items=[];particles=[];rowDistance=110;itemRows=1;laneBag=[];openLane=Math.floor(road.lanes/2);toast="";roadOffset=0;player.x=road.x+road.w/2;player.vx=0;turboUntil=0;shield=false;shake=flash=0;accelerating=braking=false;steering=0;state='playing';gullAt=performance.now()+10000+Math.random()*5000;overlay.classList.add('hidden');startMusic();updateUI()}
+function begin(){if(state==='playing'||state==='crashing')return;pending=null;entry.hidden=true;startBtn.blur();
+active=cooldown=wave=0;power.hidden=false;updatePower();
+garage.hidden=true;overlay.classList.remove('choosing');
+initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();score=0;speed=300;cars=[];items=[];particles=[];rowDistance=110;itemRows=1;laneBag=[];openLane=Math.floor(road.lanes/2);toast="";roadOffset=0;player.x=road.x+road.w/2;player.vx=0;turboUntil=0;shield=false;shake=flash=0;accelerating=braking=false;steering=0;state='playing';gullAt=performance.now()+10000+Math.random()*5000;overlay.classList.add('hidden');startMusic();updateUI()}
+power.addEventListener('click',()=>{power.blur();usePower()});
+changeCar.addEventListener('click',()=>{
+  if(state!=='over')return;
+  state='ready';pending=null;entry.hidden=true;changeCar.hidden=true;
+  garage.hidden=false;overlay.classList.add('choosing');
+  caption.textContent='COAST RUN / GARAGE';title.textContent='차량을 선택하세요';
+  startBtn.textContent='레이스 시작';
+  fleet.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+});
 function move(dir){if(state==='playing')steering=dir}
 function setAccel(on,e){if(e)e.preventDefault();accelerating=!!on;updateUI()}
 function setBrake(on,e){if(e)e.preventDefault();braking=!!on;updateUI()}
 function bindHold(button,down,up){button.addEventListener('pointerdown',e=>{e.preventDefault();try{button.setPointerCapture(e.pointerId)}catch{}down(e)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>up()))}
 bindHold(leftBtn,()=>move(-1),()=>{if(steering===-1)move(0)});bindHold(rightBtn,()=>move(1),()=>{if(steering===1)move(0)});bindHold(accelBtn,e=>setAccel(true,e),()=>setAccel(false));bindHold(brakeBtn,e=>setBrake(true,e),()=>setBrake(false));
-document.addEventListener('keydown',e=>{if(e.isComposing||entry.contains(e.target)||e.target===soundToggle||e.target===startBtn)return;let k=e.key.toLowerCase();if(['arrowleft','arrowright','w','s',' '].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')move(-1);if(k==='arrowright'||k==='d')move(1);if(k==='w')setAccel(true);if(k==='s')setBrake(true);if(!e.repeat&&(k===' '||k==='enter')&&state!=='playing'&&state!=='crashing')begin()});
-document.addEventListener('keyup',e=>{if(e.isComposing||entry.contains(e.target)||e.target===soundToggle||e.target===startBtn)return;let k=e.key.toLowerCase();if(k==='w')setAccel(false);if(k==='s')setBrake(false);if(k==='arrowleft'||k==='a'){if(steering===-1)move(0)}if(k==='arrowright'||k==='d'){if(steering===1)move(0)}});
+document.addEventListener('keydown',e=>{
+if(e.isComposing||entry.contains(e.target))return;
+let k=e.key.toLowerCase();
+if(state==='playing' && k===' '){
+  e.preventDefault();
+  if(!e.repeat)usePower();
+  return;
+}
+if(state!=='playing'){
+  if(e.target.closest('button'))return;
+  if(!e.repeat && (k===' '||k==='enter')){e.preventDefault();begin()}
+  return;
+}
+if(['arrowleft','arrowright','w','s',' '].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')move(-1);if(k==='arrowright'||k==='d')move(1);if(k==='w')setAccel(true);if(k==='s')setBrake(true);});
+document.addEventListener('keyup',e=>{if(state!=='playing')return;let k=e.key.toLowerCase();if(k==='w')setAccel(false);if(k==='s')setBrake(false);if(k==='arrowleft'||k==='a'){if(steering===-1)move(0)}if(k==='arrowright'||k==='d'){if(steering===1)move(0)}});
 window.addEventListener('blur',()=>{setAccel(false);setBrake(false);move(0)});
-soundToggle.addEventListener('click',()=>setSound(!soundEnabled));startBtn.addEventListener('click',begin);requestAnimationFrame(frame)
+soundToggle.addEventListener('click',()=>{setSound(!soundEnabled);soundToggle.blur()});startBtn.addEventListener('click',begin);requestAnimationFrame(frame)
 })();
 </script>
 </body>
 </html>
-
