@@ -165,7 +165,9 @@ let state='ready',score=0,speed=300,roadOffset=0,last=0,rowDistance=0,itemRows=0
 let accelerating=false,braking=false,steering=0,turboUntil=0,shield=false,toast='',toastUntil=0;
 let player={x:road.x+road.w/2,vx:0,y:548},cars=[],items=[],particles=[];
 let soundEnabled=true,audioCtx=null,masterGain=null,engineOsc=null,engineFilter=null,engineGain=null,brakeNoiseGain=null,ambientBus=null,surfGain=null,gullAt=0;
-const bgMusic=new Audio('coastal-drive.wav');bgMusic.loop=true;bgMusic.preload='auto';bgMusic.volume=.32;
+// Keep direct file playback local and bypass cached copies of the incomplete web release.
+const musicPath=location.protocol==='file:'?'coastal-drive.wav':'coastal-drive.wav?v=5b9cb55f';
+const bgMusic=new Audio(musicPath);bgMusic.loop=true;bgMusic.preload='auto';bgMusic.volume=.32;
 const recordKey='coastRun.fiveLanes.leader';
 const entry=document.getElementById('entry'),nickname=document.getElementById('nickname');
 const leaderName=document.getElementById('leaderName'),leaderPoints=document.getElementById('leaderPoints');
