@@ -28,6 +28,20 @@ button:active{transform:translateY(1px)}
 .controls button.active{filter:brightness(1.4);box-shadow:0 0 16px currentColor}
 .hint{text-align:center;color:#527279;font-size:11px;margin-top:10px;line-height:1.5}
 @media(max-width:390px){.stats{gap:7px}.stat b{font-size:14px}.stat small{font-size:8px}.head-right{gap:6px}.sound-toggle{height:32px;width:34px}.controls{gap:5px}.controls button{font-size:12px}}
+.board{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:10px 15px;background:radial-gradient(#25515b 1px,transparent 1px) 0 0/5px 5px,#102f39;color:#fff;border-radius:12px;border:2px solid #335963;box-shadow:inset 0 0 15px #00131a88}
+.board svg{width:27px;fill:#ffd365;flex:none}
+.board small{display:block;color:#9fe5df;font-size:11px;font-weight:700;letter-spacing:.05em}
+.leader{flex:1;min-width:0}
+#leaderName{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px}
+#leaderPoints{font:900 clamp(17px,5vw,24px) monospace;letter-spacing:.06em;color:#ffda76;text-shadow:0 0 9px #ffaf4266}
+#entry{margin:0 auto 16px;color:#18404a;font-size:14px;font-weight:700}
+#entry div{display:flex;gap:6px;margin-top:7px}
+#nickname{width:0;flex:1;min-width:0;border:1px solid #6bafb6;border-radius:9px;padding:10px;font:16px system-ui}
+#entry button,#start{background:#08697f;color:white}
+#entry button{padding:10px 14px;white-space:nowrap}
+#entry:not([hidden])+#start{box-shadow:none;background:transparent;color:#17434c;text-decoration:underline;font-size:14px;padding:5px}
+@media(max-width:440px){.brand span{font-size:17px}.brand{font-size:9px}.stats{gap:6px}.stat b{font-size:14px}.stat small{letter-spacing:0;font-size:8px}.head-right{gap:5px}.board{padding:8px 10px;gap:8px}body{padding:8px}}
+@media(max-height:1100px) and (min-width:600px){.game-shell{width:min(100%,max(300px,calc((100dvh - 270px)*.61765)));margin:auto}}
 </style>
 </head>
 <body>
@@ -40,9 +54,19 @@ button:active{transform:translateY(1px)}
 <div class="stat"><small>BEST</small><b id="best">0000</b></div>
 </div><button class="sound-toggle" id="soundToggle" aria-label="소리 끄기">🔊</button></div>
 </header>
+<aside class="board" aria-label="5차선 최고 기록" aria-live="polite">
+<svg viewBox="0 0 32 28" aria-hidden="true"><path d="M2 5l8 7 6-11 6 11 8-7-4 16H6zM6 23h20v3H6z"/></svg>
+<div class="leader"><small>5차선 1위 · 이 브라우저</small><b id="leaderName" dir="auto">첫 기록에 도전하세요</b></div>
+<strong id="leaderPoints">—</strong>
+</aside>
 <section class="game-shell">
-<canvas id="game" width="420" height="680" aria-label="네온 스프린트 레이싱 게임"></canvas>
-<div class="overlay" id="overlay"><div class="panel"><div class="eyebrow">SUNSHINE DRIVE • ENDLESS RACE</div><h1 id="title">시동을<br>걸어봐.</h1><p id="message">햇살 가득한 해안 도로를 달려보세요.<br>파도 소리와 오리지널 드라이브 음악이 함께해요.</p><button id="start">레이스 시작</button></div></div>
+<canvas id="game" width="420" height="680" aria-label="코스트 런 5차선 해안 도로 레이싱"></canvas>
+<div class="overlay" id="overlay"><div class="panel"><div class="eyebrow">SUNSHINE DRIVE • ENDLESS RACE</div><h1 id="title">시동을<br>걸어봐.</h1><p id="message">5차선 해안 도로에서 차량을 피하세요.<br>차선을 걸치면 양쪽 차량과 부딪힐 수 있어요.</p>
+<form id="entry" hidden>
+<label for="nickname">전광판에 올릴 닉네임</label>
+<div><input id="nickname" autocomplete="off" maxlength="12" required placeholder="최대 12자"><button type="submit">등록</button></div>
+</form>
+<button id="start">레이스 시작</button></div></div>
 </section>
 <div class="controls">
 <button id="left" aria-label="왼쪽 조향">◀ 조향</button>
@@ -58,13 +82,56 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=420,H
 const scoreEl=document.getElementById('score'),speedEl=document.getElementById('speed'),bestEl=document.getElementById('best');
 const overlay=document.getElementById('overlay'),title=document.getElementById('title'),message=document.getElementById('message'),startBtn=document.getElementById('start');
 const accelBtn=document.getElementById('accel'),brakeBtn=document.getElementById('brake'),leftBtn=document.getElementById('left'),rightBtn=document.getElementById('right'),soundToggle=document.getElementById('soundToggle');
-const road={x:54,w:312,lanes:3},laneW=road.w/road.lanes;
-let state='ready',score=0,best=Number(localStorage.getItem('neonSprintBest')||0),speed=300,roadOffset=0,last=0,carTimer=0,itemTimer=0,shake=0,flash=0,crashTime=0;
+const road={x:54,w:312,lanes:5},laneW=road.w/road.lanes;
+const lanes=Array.from({length:road.lanes},(_,i)=>i);
+let laneBag=[],openLane=Math.floor(road.lanes/2);
+let state='ready',score=0,speed=300,roadOffset=0,last=0,rowDistance=0,itemRows=0,shake=0,flash=0,crashTime=0;
 let accelerating=false,braking=false,steering=0,turboUntil=0,shield=false,toast='',toastUntil=0;
 let player={x:road.x+road.w/2,vx:0,y:548},cars=[],items=[],particles=[];
 let soundEnabled=true,audioCtx=null,masterGain=null,engineOsc=null,engineFilter=null,engineGain=null,brakeNoiseGain=null,ambientBus=null,surfGain=null,gullAt=0;
 const bgMusic=new Audio('coastal-drive.wav');bgMusic.loop=true;bgMusic.preload='auto';bgMusic.volume=.32;
-bestEl.textContent=String(best).padStart(4,'0');
+const recordKey='coastRun.fiveLanes.leader';
+const entry=document.getElementById('entry'),nickname=document.getElementById('nickname');
+const leaderName=document.getElementById('leaderName'),leaderPoints=document.getElementById('leaderPoints');
+let leader={score:0,name:''},pending=null,volatile=false;
+function readLeader(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(recordKey));
+    if(saved && Number.isSafeInteger(saved.score) && saved.score>0 && typeof saved.name==='string'
+       && (saved.score>leader.score || (saved.score===leader.score && !volatile)))leader=saved;
+  }catch{}
+  if(pending && (leader.id!==pending || leader.name)){
+    pending=null;
+    entry.hidden=true;
+    message.textContent='다른 탭에서 전광판 기록이 갱신됐어요.';
+    startBtn.textContent='다시 달리기';
+  }
+  leaderName.textContent=leader.score ? leader.name||'익명 드라이버' : '첫 기록에 도전하세요';
+  leaderPoints.textContent=leader.score ? leader.score.toLocaleString('ko-KR')+'점' : '—';
+  bestEl.textContent=String(leader.score).padStart(4,'0');
+}
+function saveLeader(record){
+  leader=record;
+  try{localStorage.setItem(recordKey,JSON.stringify(record));volatile=false}
+  catch{volatile=true}
+  readLeader();
+}
+readLeader();
+window.addEventListener('storage',e=>{if(e.key===recordKey)readLeader()});
+nickname.addEventListener('input',()=>nickname.setCustomValidity(''));
+entry.addEventListener('submit',e=>{
+  e.preventDefault();
+  readLeader();
+  if(!pending || state!=='over')return;
+  const name=nickname.value.trim();
+  if(!name){nickname.setCustomValidity('공백을 제외하고 입력해 주세요.');nickname.reportValidity();return}
+  pending=null;
+  saveLeader({...leader,name});
+  entry.hidden=true;
+  message.textContent=name+' · '+leader.score+'점 등록 완료'+(volatile?' (이 탭에서만 유지)':'');
+  startBtn.textContent='다시 달리기';
+  startBtn.focus({preventScroll:true});
+});
 const laneX=l=>road.x+laneW*l+laneW/2;
 function resizeCanvas(){let r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);if(r.width<1)return;let w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;ctx.setTransform(w/W,0,0,h/H,0,0)}}
 window.addEventListener('resize',resizeCanvas);requestAnimationFrame(resizeCanvas);
@@ -122,7 +189,7 @@ for(let i=0;i<4;i++){let y=(i*190+roadOffset*.38)%(H+80)-40;drawPalm(road.x+road
 ctx.fillStyle='rgba(255,255,255,.48)';ctx.fillRect(road.x-7,0,4,H);ctx.fillStyle='rgba(242,203,118,.9)';ctx.fillRect(road.x+road.w+3,0,4,H);
 let grad=ctx.createLinearGradient(road.x,0,road.x+road.w,0);grad.addColorStop(0,'#59676c');grad.addColorStop(.12,'#707c80');grad.addColorStop(.5,'#899497');grad.addColorStop(.88,'#707c80');grad.addColorStop(1,'#59676c');ctx.fillStyle=grad;ctx.fillRect(road.x,0,road.w,H);
 ctx.fillStyle='#f7e6a8';ctx.fillRect(road.x+7,0,3,H);ctx.fillRect(road.x+road.w-10,0,3,H);
-ctx.fillStyle='rgba(255,255,255,.65)';for(let l=1;l<road.lanes;l++)for(let y=-38+roadOffset%76;y<H;y+=76){roundedRect(road.x+l*laneW-2,y,4,34,2,'rgba(239,249,244,.85)')}
+ctx.fillStyle='rgba(255,255,255,.65)';for(let l=1;l<road.lanes;l++)for(let y=-76+roadOffset%76;y<H;y+=76){roundedRect(road.x+l*laneW-2,y,4,34,2,'rgba(239,249,244,.85)')}
 ctx.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<10;i++){let y=(i*83+roadOffset*1.1)%H;ctx.fillRect(road.x+14,y,2,18)}
 if(speed>440){ctx.strokeStyle='rgba(220,252,255,'+Math.min(.3,(speed-440)/1250)+')';ctx.lineWidth=1;for(let i=0;i<12;i++){let y=(i*73+roadOffset*1.9)%H,x=road.x+12+(i*47)%(road.w-24);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+16+speed/55);ctx.stroke()}}
 }
@@ -132,33 +199,74 @@ if(shield){ctx.save();ctx.strokeStyle='#9862d5';ctx.lineWidth=4;ctx.shadowColor=
 particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
 if(flash>0){ctx.fillStyle='rgba(255,55,95,'+Math.min(.5,flash/24)+')';ctx.fillRect(0,0,W,H)}
 if(toast&&t<toastUntil){ctx.font='900 18px system-ui';ctx.textAlign='center';ctx.fillStyle='#04121a';ctx.fillRect(64,58,292,42);ctx.fillStyle='#8fffff';ctx.fillText(toast,W/2,86)}ctx.restore()}
-function spawnCar(){let lane=Math.floor(Math.random()*3);if(cars.some(c=>c.lane===lane&&c.y<175))return;cars.push({lane,y:-55,color:['#ff4b91','#ffb84b','#8d7bff','#70ee9a'][Math.floor(Math.random()*4)],factor:.72+Math.random()*.22})}
-function spawnItem(){let lane=Math.floor(Math.random()*3);if(cars.some(c=>c.lane===lane&&c.y<160))return;items.push({lane,y:-30,type:Math.random()<.62?'nitro':'shield'})}
+function pick(list){return list[Math.floor(Math.random()*list.length)]}
+function spawnTraffic(){
+  // Every five rows cover every lane. Keep a connected route through successive rows.
+  if(!laneBag.length)laneBag=lanes.slice();
+  const first=laneBag.splice(Math.floor(Math.random()*laneBag.length),1)[0];
+  openLane=pick(lanes.filter(l=>l!==first && Math.abs(l-openLane)<=1));
+  const blocked=[first];
+  const count=1+Number(Math.random()<Math.min(.85,.35+score/2300))
+               +Number(score>650 && Math.random()<.4);
+  while(blocked.length<count){
+    blocked.push(pick(lanes.filter(l=>l!==openLane && !blocked.includes(l))));
+  }
+  for(const lane of blocked){
+    cars.push({lane,y:-55,color:pick(['#ff4b91','#ffb84b','#8d7bff','#70ee9a'])});
+  }
+  if(itemRows<=0){
+    items.push({lane:pick(lanes.filter(l=>!blocked.includes(l))),y:-55,type:Math.random()<.62?'nitro':'shield'});
+    itemRows=2+Math.floor(Math.random()*2);
+  }
+  itemRows--;
+}
+function touchesCar(c){
+  // Slightly inset the two 40 x 68 bodies and round their corners.
+  const dx=Math.max(0,Math.abs(laneX(c.lane)-player.x)-24);
+  const dy=Math.max(0,Math.abs(c.y-player.y)-50);
+  return dx*dx+dy*dy<14*14;
+}
 function burst(x,y,colors,count=24){for(let i=0;i<count;i++){let a=Math.random()*Math.PI*2,v=90+Math.random()*280;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:2+Math.random()*4,life:.35+Math.random()*.35,max:.7,color:colors[Math.floor(Math.random()*colors.length)]})}}
 function setToast(s,t){toast=s;toastUntil=t+1050}
 function impact(c,t){burst(player.x,player.y,['#45f3ff','#fff','#ff4b91','#ffc466'],32);shake=14;flash=22;if(shield){shield=false;cars.splice(cars.indexOf(c),1);setToast('실드 발동! 충돌 방어',t);playShield();return false}state='crashing';crashTime=t;playCrash();return true}
 function updateUI(){scoreEl.textContent=String(Math.floor(score)).padStart(4,'0');speedEl.textContent=String(Math.round(speed*.42));accelBtn.classList.toggle('active',accelerating);brakeBtn.classList.toggle('active',braking);leftBtn.classList.toggle('active',steering<0);rightBtn.classList.toggle('active',steering>0)}
 function update(dt,t){
 let target=braking?80:(t<turboUntil?700:(accelerating?520:300));speed+=(target-speed)*(1-Math.exp(-4.2*dt));
-let targetV=steering*315;player.vx+=(targetV-player.vx)*(1-Math.exp(-(steering?10:7)*dt));player.x+=player.vx*dt;let minX=road.x+28,maxX=road.x+road.w-28;if(player.x<minX){player.x=minX;player.vx=Math.max(0,player.vx)}if(player.x>maxX){player.x=maxX;player.vx=Math.min(0,player.vx)}
-roadOffset=(roadOffset+speed*dt)%84;score+=dt*(speed/300)*36;carTimer-=dt;itemTimer-=dt;
-if(carTimer<=0){spawnCar();carTimer=Math.max(.52,1.24-score/3000)}
-if(itemTimer<=0){spawnItem();itemTimer=2.8+Math.random()*1.5}
-for(let i=cars.length-1;i>=0;i--){let c=cars[i];c.y+=speed*c.factor*dt;if(c.y>H+60){cars.splice(i,1);score+=35;continue}if(Math.abs(laneX(c.lane)-player.x)<37&&Math.abs(c.y-player.y)<52){if(impact(c,t))break}}
+let targetV=steering*315;player.vx+=(targetV-player.vx)*(1-Math.exp(-(steering?12:14)*dt));player.x+=player.vx*dt;let minX=road.x+28,maxX=road.x+road.w-28;if(player.x<minX){player.x=minX;player.vx=Math.max(0,player.vx)}if(player.x>maxX){player.x=maxX;player.vx=Math.min(0,player.vx)}
+roadOffset+=speed*dt;score+=dt*(speed/300)*36;
+const travel=speed*.82*dt;
+rowDistance-=travel;
+if(rowDistance<=0){spawnTraffic();rowDistance=Math.max(305,380-score*.045)+Math.random()*35}
+for(let i=cars.length-1;i>=0;i--){let c=cars[i];c.y+=travel;if(c.y>H+60){cars.splice(i,1);score+=35;continue}if(touchesCar(c)){if(impact(c,t))break}}
 if(state==='crashing')return;
-for(let i=items.length-1;i>=0;i--){let it=items[i];it.y+=speed*dt;if(it.y>H+30){items.splice(i,1);continue}if(Math.abs(laneX(it.lane)-player.x)<32&&Math.abs(it.y-player.y)<45){if(it.type==='nitro'){turboUntil=t+3200;setToast('니트로! 가속 3초',t);playNitro()}else{shield=true;setToast('실드 획득! 충돌 1회 방어',t);playShield()}burst(laneX(it.lane),it.y,[it.type==='nitro'?'#00afc8':'#9862d5','#fff'],15);items.splice(i,1)}}
+for(let i=items.length-1;i>=0;i--){let it=items[i];it.y+=travel;if(it.y>H+30){items.splice(i,1);continue}if(Math.abs(laneX(it.lane)-player.x)<32&&Math.abs(it.y-player.y)<45){if(it.type==='nitro'){turboUntil=t+3200;setToast('니트로! 가속 3초',t);playNitro()}else{shield=true;setToast('실드 획득! 충돌 1회 방어',t);playShield()}burst(laneX(it.lane),it.y,[it.type==='nitro'?'#00afc8':'#9862d5','#fff'],15);items.splice(i,1)}}
 particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=350*dt;p.life-=dt});particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-38*dt);flash=Math.max(0,flash-52*dt);updateUI()
 }
-function finishCrash(){stopMusic();state='over';accelerating=braking=false;steering=0;let newRecord=Math.floor(score)>best;if(newRecord){best=Math.floor(score);localStorage.setItem('neonSprintBest',best);playRecord()}bestEl.textContent=String(best).padStart(4,'0');title.innerHTML=newRecord?'신기록!<br>대단해!':'충돌!<br>재도전?';message.innerHTML='점수 <b>'+Math.floor(score)+'</b> · 최고 <b>'+best+'</b><br>'+(newRecord?'새 최고 기록을 세웠어요!':'브레이크와 아이템으로 더 멀리 달려보세요.');startBtn.textContent='다시 달리기';overlay.classList.remove('hidden')}
+function finishCrash(){
+  stopMusic();state='over';accelerating=braking=false;steering=0;
+  updateUI();readLeader();
+  const points=Math.floor(score),won=points>leader.score;
+  if(won){
+    pending=Date.now()+'-'+Math.random();
+    saveLeader({score:points,name:'',id:pending});
+    nickname.value='';nickname.setCustomValidity('');playRecord();
+  }
+  entry.hidden=!pending;
+  title.textContent=pending?'새로운 1위!':'다시 도전할까요?';
+  message.textContent=points+'점 · 최고 '+leader.score+'점'+(volatile?' (이 탭에서만 유지)':'');
+  startBtn.textContent=pending?'익명으로 남기고 다시 달리기':'다시 달리기';
+  overlay.classList.remove('hidden');
+  if(pending)nickname.focus({preventScroll:true});
+}
 function frame(t){resizeCanvas();let dt=last?Math.min((t-last)/1000,.05):0;last=t;if(state==='playing'){if(t>gullAt){playGull();gullAt=t+15000+Math.random()*13000}update(dt,t)}else if(state==='crashing'){particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=350*dt;p.life-=dt});particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-38*dt);flash=Math.max(0,flash-52*dt);if(t-crashTime>680)finishCrash()}updateAudio(t);draw(t);requestAnimationFrame(frame)}
-function begin(){initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();score=0;speed=300;cars=[];items=[];particles=[];carTimer=.45;itemTimer=1.8;roadOffset=0;player.x=road.x+road.w/2;player.vx=0;turboUntil=0;shield=false;shake=flash=0;accelerating=braking=false;steering=0;state='playing';gullAt=performance.now()+10000+Math.random()*5000;overlay.classList.add('hidden');startMusic();updateUI()}
+function begin(){if(state==='playing'||state==='crashing')return;pending=null;entry.hidden=true;startBtn.blur();initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();score=0;speed=300;cars=[];items=[];particles=[];rowDistance=110;itemRows=1;laneBag=[];openLane=Math.floor(road.lanes/2);toast="";roadOffset=0;player.x=road.x+road.w/2;player.vx=0;turboUntil=0;shield=false;shake=flash=0;accelerating=braking=false;steering=0;state='playing';gullAt=performance.now()+10000+Math.random()*5000;overlay.classList.add('hidden');startMusic();updateUI()}
 function move(dir){if(state==='playing')steering=dir}
 function setAccel(on,e){if(e)e.preventDefault();accelerating=!!on;updateUI()}
 function setBrake(on,e){if(e)e.preventDefault();braking=!!on;updateUI()}
 function bindHold(button,down,up){button.addEventListener('pointerdown',e=>{e.preventDefault();try{button.setPointerCapture(e.pointerId)}catch{}down(e)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>up()))}
 bindHold(leftBtn,()=>move(-1),()=>{if(steering===-1)move(0)});bindHold(rightBtn,()=>move(1),()=>{if(steering===1)move(0)});bindHold(accelBtn,e=>setAccel(true,e),()=>setAccel(false));bindHold(brakeBtn,e=>setBrake(true,e),()=>setBrake(false));
-document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowleft','arrowright','w','s'].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')move(-1);if(k==='arrowright'||k==='d')move(1);if(k==='w')setAccel(true);if(k==='s')setBrake(true);if((k===' '||k==='enter')&&state!=='playing'&&state!=='crashing')begin()});
-document.addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='w')setAccel(false);if(k==='s')setBrake(false);if(k==='arrowleft'||k==='a'){if(steering===-1)move(0)}if(k==='arrowright'||k==='d'){if(steering===1)move(0)}});
+document.addEventListener('keydown',e=>{if(e.isComposing||entry.contains(e.target)||e.target===soundToggle||e.target===startBtn)return;let k=e.key.toLowerCase();if(['arrowleft','arrowright','w','s',' '].includes(k))e.preventDefault();if(k==='arrowleft'||k==='a')move(-1);if(k==='arrowright'||k==='d')move(1);if(k==='w')setAccel(true);if(k==='s')setBrake(true);if(!e.repeat&&(k===' '||k==='enter')&&state!=='playing'&&state!=='crashing')begin()});
+document.addEventListener('keyup',e=>{if(e.isComposing||entry.contains(e.target)||e.target===soundToggle||e.target===startBtn)return;let k=e.key.toLowerCase();if(k==='w')setAccel(false);if(k==='s')setBrake(false);if(k==='arrowleft'||k==='a'){if(steering===-1)move(0)}if(k==='arrowright'||k==='d'){if(steering===1)move(0)}});
 window.addEventListener('blur',()=>{setAccel(false);setBrake(false);move(0)});
 soundToggle.addEventListener('click',()=>setSound(!soundEnabled));startBtn.addEventListener('click',begin);requestAnimationFrame(frame)
 })();
