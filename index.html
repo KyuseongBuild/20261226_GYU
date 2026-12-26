@@ -3,37 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>NEON SPRINT — 레이싱</title>
+<title>COAST RUN — 해안 도로 레이싱</title>
 <style>
-:root{color-scheme:dark;--cyan:#45f3ff;--pink:#ff4b91}
+:root{color-scheme:light;--cyan:#087f9c;--pink:#ff6d55}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#172a40 0,#0a111c 58%,#070c14 100%);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f4f8ff;display:grid;place-items:center;padding:16px}
+body{margin:0;min-height:100vh;background:linear-gradient(150deg,#d7f5f4 0%,#f7f1d7 45%,#e5f3eb 100%);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#15323b;display:grid;place-items:center;padding:16px}
 .wrap{width:min(100%,520px)}
 header{display:flex;align-items:end;justify-content:space-between;padding:0 4px 12px}
-.brand{font-size:12px;letter-spacing:.32em;color:var(--cyan);font-weight:900}.brand span{display:block;color:#d9e5f4;font-size:26px;letter-spacing:.06em;line-height:1.15;margin-top:3px}
-.head-right{display:flex;align-items:center;gap:10px}.stats{display:flex;gap:15px;text-align:right}.stat small{display:block;font-size:10px;letter-spacing:.15em;color:#8291a7}.stat b{font:800 18px ui-monospace,monospace}
-.sound-toggle{height:36px;width:40px;padding:0;background:#182736;border:1px solid #33536a;color:#e8f8ff;box-shadow:none;font-size:17px}
-.game-shell{position:relative;border:1px solid #2c4861;border-radius:18px;overflow:hidden;background:#101a25;box-shadow:0 18px 60px #0008,0 0 35px #45f3ff12}
+.brand{font-size:12px;letter-spacing:.32em;color:#087f9c;font-weight:900}.brand span{display:block;color:#173b45;font-size:26px;letter-spacing:.06em;line-height:1.15;margin-top:3px}
+.head-right{display:flex;align-items:center;gap:10px}.stats{display:flex;gap:15px;text-align:right}.stat small{display:block;font-size:10px;letter-spacing:.15em;color:#58737a}.stat b{font:800 18px ui-monospace,monospace}
+.sound-toggle{height:36px;width:40px;padding:0;background:#f3ffff;border:1px solid #9acbd0;color:#17434c;box-shadow:0 3px 10px #39737a22;font-size:17px}
+.game-shell{position:relative;border:1px solid #92c8cd;border-radius:18px;overflow:hidden;background:#75d4dc;box-shadow:0 18px 50px #27676a33,0 0 30px #ffffff66}
 canvas{display:block;width:100%;height:auto;aspect-ratio:420/680;touch-action:none}
-.overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#06101b77,#06101bd9);padding:24px;text-align:center}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#dff9f2aa,#eff9e9e8);padding:24px;text-align:center}
 .overlay.hidden{display:none}.panel{max-width:330px}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.24em;font-weight:800}
-h1{font-size:clamp(34px,9vw,54px);line-height:.98;margin:12px 0 10px;letter-spacing:-.06em;text-shadow:0 0 24px #45f3ff55}
-p{color:#bfccda;line-height:1.55;margin:0 0 22px;font-size:14px}
+h1{font-size:clamp(34px,9vw,54px);line-height:.98;margin:12px 0 10px;letter-spacing:-.06em;text-shadow:0 2px 14px #ffffffb8}
+p{color:#355960;line-height:1.55;margin:0 0 22px;font-size:14px}
 button{font:inherit;color:#07121a;background:var(--cyan);border:0;border-radius:10px;padding:12px 22px;font-weight:900;letter-spacing:.05em;cursor:pointer;box-shadow:0 5px 20px #45f3ff35}
 button:active{transform:translateY(1px)}
 .controls{display:grid;grid-template-columns:1fr 1fr 1.15fr 1.15fr;gap:8px;margin:13px auto 0}
-.controls button{height:54px;padding:0 4px;background:#182736;border:1px solid #33536a;color:#e8f8ff;font-size:15px;box-shadow:none;touch-action:none;user-select:none}
-.controls button.accel{background:#123c41;border-color:#2b8e91;color:#8fffff}
-.controls button.brake{background:#3c2530;border-color:#804053;color:#ffc0d2}
+.controls button{height:54px;padding:0 4px;background:#f3ffff;border:1px solid #8ebdc3;color:#17434c;font-size:15px;box-shadow:none;touch-action:none;user-select:none}
+.controls button.accel{background:#d4f2e8;border-color:#77b9a2;color:#146048}
+.controls button.brake{background:#fff0df;border-color:#dda274;color:#914423}
 .controls button.active{filter:brightness(1.4);box-shadow:0 0 16px currentColor}
-.hint{text-align:center;color:#7f91a6;font-size:11px;margin-top:10px;line-height:1.5}
+.hint{text-align:center;color:#527279;font-size:11px;margin-top:10px;line-height:1.5}
 @media(max-width:390px){.stats{gap:7px}.stat b{font-size:14px}.stat small{font-size:8px}.head-right{gap:6px}.sound-toggle{height:32px;width:34px}.controls{gap:5px}.controls button{font-size:12px}}
 </style>
 </head>
 <body>
 <main class="wrap">
 <header>
-<div class="brand">ARCADE / 01<span>NEON SPRINT</span></div>
+<div class="brand">COAST / 01<span>COAST RUN</span></div>
 <div class="head-right"><div class="stats">
 <div class="stat"><small>SCORE</small><b id="score">0000</b></div>
 <div class="stat"><small>SPEED KM/H</small><b id="speed">126</b></div>
@@ -42,7 +42,7 @@ button:active{transform:translateY(1px)}
 </header>
 <section class="game-shell">
 <canvas id="game" width="420" height="680" aria-label="네온 스프린트 레이싱 게임"></canvas>
-<div class="overlay" id="overlay"><div class="panel"><div class="eyebrow">NIGHT DRIVE • ENDLESS RACE</div><h1 id="title">시동을<br>걸어봐.</h1><p id="message">차선을 바꾸며 장애물을 피하세요.<br>니트로와 실드 아이템도 모아보세요.</p><button id="start">레이스 시작</button></div></div>
+<div class="overlay" id="overlay"><div class="panel"><div class="eyebrow">SUNSHINE DRIVE • ENDLESS RACE</div><h1 id="title">시동을<br>걸어봐.</h1><p id="message">햇살 가득한 해안 도로를 달려보세요.<br>파도 소리와 오리지널 드라이브 음악이 함께해요.</p><button id="start">레이스 시작</button></div></div>
 </section>
 <div class="controls">
 <button id="left" aria-label="왼쪽 조향">◀ 조향</button>
@@ -62,7 +62,7 @@ const road={x:54,w:312,lanes:3},laneW=road.w/road.lanes;
 let state='ready',score=0,best=Number(localStorage.getItem('neonSprintBest')||0),speed=300,roadOffset=0,last=0,carTimer=0,itemTimer=0,shake=0,flash=0,crashTime=0;
 let accelerating=false,braking=false,steering=0,turboUntil=0,shield=false,toast='',toastUntil=0;
 let player={x:road.x+road.w/2,vx:0,y:548},cars=[],items=[],particles=[];
-let soundEnabled=true,audioCtx=null,masterGain=null,engineOsc=null,engineFilter=null,engineGain=null,brakeNoiseGain=null;
+let soundEnabled=true,audioCtx=null,masterGain=null,engineOsc=null,engineFilter=null,engineGain=null,brakeNoiseGain=null,musicBus=null,ambientBus=null,surfGain=null,musicTimer=null,musicStep=0,nextMusicAt=0,gullAt=0;
 bestEl.textContent=String(best).padStart(4,'0');
 const laneX=l=>road.x+laneW*l+laneW/2;
 function resizeCanvas(){let r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);if(r.width<1)return;let w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;ctx.setTransform(w/W,0,0,h/H,0,0)}}
@@ -71,9 +71,12 @@ function roundedRect(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,
 function initAudio(){
 if(audioCtx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
 audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=soundEnabled ? 0.75 : 0;masterGain.connect(audioCtx.destination);
+musicBus=audioCtx.createGain();musicBus.gain.value=.38;musicBus.connect(masterGain);ambientBus=audioCtx.createGain();ambientBus.gain.value=0;ambientBus.connect(masterGain);
 engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=420;engineGain=audioCtx.createGain();engineGain.gain.value=0;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(masterGain);engineOsc.start();
-const length=audioCtx.sampleRate;const buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=Math.random()*2-1;
-const noise=audioCtx.createBufferSource();noise.buffer=buffer;noise.loop=true;const highpass=audioCtx.createBiquadFilter();highpass.type='highpass';highpass.frequency.value=360;brakeNoiseGain=audioCtx.createGain();brakeNoiseGain.gain.value=0;noise.connect(highpass);highpass.connect(brakeNoiseGain);brakeNoiseGain.connect(masterGain);noise.start()
+const length=audioCtx.sampleRate*3,buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=Math.random()*2-1;
+const noise=audioCtx.createBufferSource();noise.buffer=buffer;noise.loop=true;const seaFilter=audioCtx.createBiquadFilter();seaFilter.type='lowpass';seaFilter.frequency.value=720;surfGain=audioCtx.createGain();surfGain.gain.value=.1;noise.connect(seaFilter);seaFilter.connect(surfGain);surfGain.connect(ambientBus);noise.start();
+const swell=audioCtx.createOscillator(),swellDepth=audioCtx.createGain();swell.type='sine';swell.frequency.value=.11;swellDepth.gain.value=.035;swell.connect(swellDepth);swellDepth.connect(surfGain.gain);swell.start();
+const brakeNoise=audioCtx.createBufferSource();brakeNoise.buffer=buffer;brakeNoise.loop=true;const highpass=audioCtx.createBiquadFilter();highpass.type='highpass';highpass.frequency.value=360;brakeNoiseGain=audioCtx.createGain();brakeNoiseGain.gain.value=0;brakeNoise.connect(highpass);highpass.connect(brakeNoiseGain);brakeNoiseGain.connect(masterGain);brakeNoise.start()
 }
 function tone(startHz,endHz,duration,type='sine',volume=.07,delay=0){
 if(!soundEnabled)return;initAudio();if(!audioCtx)return;let now=audioCtx.currentTime+delay,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.setValueAtTime(Math.max(1,startHz),now);osc.frequency.exponentialRampToValueAtTime(Math.max(1,endHz),now+duration);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+duration+.03)
@@ -85,12 +88,19 @@ function playNitro(){noiseBurst(.34,.13,1150);tone(170,610,.28,'sawtooth',.06)}
 function playShield(){tone(610,850,.14,'triangle',.075);tone(850,1240,.2,'sine',.07,.12)}
 function playCrash(){tone(125,38,.52,'sawtooth',.16);noiseBurst(.25,.14,260);if(engineOsc&&audioCtx)engineOsc.frequency.setTargetAtTime(42,audioCtx.currentTime,.04)}
 function playRecord(){tone(520,720,.13,'triangle',.07);tone(720,960,.16,'triangle',.07,.13);tone(960,1420,.27,'sine',.075,.28)}
-function setSound(on){soundEnabled=on;soundToggle.textContent=on?'🔊':'🔇';soundToggle.setAttribute('aria-label',on?'소리 끄기':'소리 켜기');if(on){initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();if(masterGain)masterGain.gain.setTargetAtTime(.75,audioCtx.currentTime,.03)}else if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.03)}
+function musicNote(freq,when,duration,wave='triangle',level=.095){if(!audioCtx||!musicBus)return;let osc=audioCtx.createOscillator(),env=audioCtx.createGain();osc.type=wave;osc.frequency.setValueAtTime(freq,when);env.gain.setValueAtTime(.0001,when);env.gain.exponentialRampToValueAtTime(level,when+Math.min(.035,duration*.2));env.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(env);env.connect(musicBus);osc.start(when);osc.stop(when+duration+.025)}
+function midiHz(n){return 440*Math.pow(2,(n-69)/12)}
+const musicChords=[{root:60,tones:[0,4,7,11]},{root:55,tones:[0,4,7,9]},{root:57,tones:[0,3,7,10]},{root:53,tones:[0,4,7,11]}],musicPattern=[0,1,2,3,2,1,3,2];
+function scheduleMusic(){if(!audioCtx||!soundEnabled||state!=='playing')return;let ahead=audioCtx.currentTime+.16,stepSeconds=60/106/2;while(nextMusicAt<ahead){let pos=musicStep%32,bar=Math.floor(pos/8),step=pos%8,chord=musicChords[bar%4],degree=musicPattern[step],note=chord.root+12+chord.tones[degree];musicNote(midiHz(note),nextMusicAt,.23,'triangle',.11);if(step===0||step===4){musicNote(midiHz(chord.root-12),nextMusicAt,.38,'sine',.12);musicNote(112,nextMusicAt,.11,'sine',.075)}if(step===2||step===6)musicNote(midiHz(chord.root+chord.tones[2]+24),nextMusicAt,.075,'sine',.027);nextMusicAt+=stepSeconds;musicStep++}}
+function startMusic(){if(!audioCtx||!soundEnabled)return;stopMusic();musicStep=0;nextMusicAt=audioCtx.currentTime+.08;musicTimer=setInterval(scheduleMusic,45)}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+function playGull(){if(!soundEnabled)return;initAudio();if(!audioCtx)return;let now=audioCtx.currentTime,osc=audioCtx.createOscillator(),env=audioCtx.createGain();osc.type='sine';osc.frequency.setValueAtTime(1500,now);osc.frequency.exponentialRampToValueAtTime(2100,now+.13);osc.frequency.exponentialRampToValueAtTime(1320,now+.36);env.gain.setValueAtTime(.0001,now);env.gain.exponentialRampToValueAtTime(.026,now+.04);env.gain.exponentialRampToValueAtTime(.0001,now+.38);osc.connect(env);env.connect(ambientBus);osc.start(now);osc.stop(now+.4)}
+function setSound(on){soundEnabled=on;soundToggle.textContent=on?'🔊':'🔇';soundToggle.setAttribute('aria-label',on?'소리 끄기':'소리 켜기');if(on){initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();if(masterGain)masterGain.gain.setTargetAtTime(.75,audioCtx.currentTime,.03);if(state==='playing'&&!musicTimer)startMusic()}else if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.03)}
 function updateAudio(t){
 if(!audioCtx)return;if(audioCtx.state==='suspended'&&soundEnabled)audioCtx.resume();let now=audioCtx.currentTime;
 let engineLevel=state==='playing' ? 0.045 : (state==='crashing' ? 0.015 : 0);engineGain.gain.setTargetAtTime(engineLevel,now,.08);
 engineOsc.frequency.setTargetAtTime(58+speed*.22+(accelerating?12:0),now,.07);engineFilter.frequency.setTargetAtTime(260+speed*.82,now,.08);
-brakeNoiseGain.gain.setTargetAtTime(state==='playing'&&braking ? 0.024 : 0,now,.06);
+brakeNoiseGain.gain.setTargetAtTime(state==='playing'&&braking ? 0.024 : 0,now,.06);if(ambientBus)ambientBus.gain.setTargetAtTime(state==='playing' ? 0.32 : 0,now,.35)
 }
 function car(x,y,color,playerCar=false,turn=0){
 ctx.save();ctx.translate(x,y);if(playerCar)ctx.rotate(Math.max(-.18,Math.min(.18,turn*.00048)));ctx.shadowColor=color;ctx.shadowBlur=playerCar?18:10;
@@ -102,18 +112,23 @@ ctx.fillStyle='#06111a';ctx.fillRect(-23,-21,4,14);ctx.fillRect(19,-21,4,14);ctx
 if(playerCar){ctx.fillStyle='#b7fbff';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(5,2);ctx.lineTo(0,0);ctx.lineTo(-5,2);ctx.closePath();ctx.fill()}
 ctx.restore()
 }
+function drawPalm(x,y,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#997247';ctx.beginPath();ctx.moveTo(-2,3);ctx.quadraticCurveTo(0,-8,2,-22);ctx.lineTo(5,-22);ctx.quadraticCurveTo(3,-8,4,3);ctx.closePath();ctx.fill();ctx.fillStyle='#2f8a58';for(let i=0;i<7;i++){let a=i*Math.PI/3.5;ctx.beginPath();ctx.ellipse(3+Math.cos(a)*10,-23+Math.sin(a)*8,11,3,a,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#f2bf4f';ctx.beginPath();ctx.arc(3,-23,4,0,Math.PI*2);ctx.fill();ctx.restore()}
 function drawRoad(){
-ctx.fillStyle='#10211f';ctx.fillRect(0,0,W,H);
-for(let i=0;i<14;i++){let y=((i*58+roadOffset*.52)%H);ctx.fillStyle=i%2?'#16302a':'#19352d';ctx.fillRect(0,y,road.x-7,2);ctx.fillRect(road.x+road.w+7,y,W-road.x-road.w,2)}
-let grad=ctx.createLinearGradient(road.x,0,road.x+road.w,0);grad.addColorStop(0,'#27303d');grad.addColorStop(.5,'#303b49');grad.addColorStop(1,'#27303d');ctx.fillStyle=grad;ctx.fillRect(road.x,0,road.w,H);
-ctx.fillStyle='#354357';ctx.fillRect(road.x,0,5,H);ctx.fillRect(road.x+road.w-5,0,5,H);
-ctx.fillStyle='#ff4b91';ctx.fillRect(road.x+5,0,2,H);ctx.fillRect(road.x+road.w-7,0,2,H);
-for(let l=1;l<road.lanes;l++)for(let y=-42+roadOffset%84;y<H;y+=84){ctx.fillStyle='#91a2b133';ctx.fillRect(road.x+l*laneW-2,y,4,42)}
-if(speed>440){ctx.strokeStyle='rgba(120,230,255,'+Math.min(.22,(speed-440)/1600)+')';ctx.lineWidth=1;for(let i=0;i<12;i++){let y=(i*73+roadOffset*1.9)%H;let x=road.x+12+(i*47)%(road.w-24);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+16+speed/55);ctx.stroke()}}
+let sea=ctx.createLinearGradient(0,0,54,H);sea.addColorStop(0,'#43c5d2');sea.addColorStop(.55,'#168eae');sea.addColorStop(1,'#8be0d3');ctx.fillStyle=sea;ctx.fillRect(0,0,road.x,H);
+let sand=ctx.createLinearGradient(road.x+road.w,0,W,H);sand.addColorStop(0,'#dfc68e');sand.addColorStop(.5,'#f1dfa9');sand.addColorStop(1,'#c9d39c');ctx.fillStyle=sand;ctx.fillRect(road.x+road.w,0,W-road.x-road.w,H);
+for(let i=0;i<12;i++){let y=(i*67+roadOffset*.62)%H,x=6+(i%3)*12;ctx.strokeStyle='rgba(229,255,247,.48)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+9,y-5,x+19,y);ctx.quadraticCurveTo(x+28,y+5,x+45,y-1);ctx.stroke()}
+for(let i=0;i<12;i++){let y=(i*59+roadOffset*.48)%H,x=road.x+road.w+6+(i%3)*13;ctx.strokeStyle='rgba(143,167,112,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+5,y-4);ctx.moveTo(x+4,y+6);ctx.lineTo(x+9,y+1);ctx.stroke()}
+for(let i=0;i<4;i++){let y=(i*190+roadOffset*.38)%(H+80)-40;drawPalm(road.x+road.w+28+(i%2)*10,y,.68)}
+ctx.fillStyle='rgba(255,255,255,.48)';ctx.fillRect(road.x-7,0,4,H);ctx.fillStyle='rgba(242,203,118,.9)';ctx.fillRect(road.x+road.w+3,0,4,H);
+let grad=ctx.createLinearGradient(road.x,0,road.x+road.w,0);grad.addColorStop(0,'#59676c');grad.addColorStop(.12,'#707c80');grad.addColorStop(.5,'#899497');grad.addColorStop(.88,'#707c80');grad.addColorStop(1,'#59676c');ctx.fillStyle=grad;ctx.fillRect(road.x,0,road.w,H);
+ctx.fillStyle='#f7e6a8';ctx.fillRect(road.x+7,0,3,H);ctx.fillRect(road.x+road.w-10,0,3,H);
+ctx.fillStyle='rgba(255,255,255,.65)';for(let l=1;l<road.lanes;l++)for(let y=-38+roadOffset%76;y<H;y+=76){roundedRect(road.x+l*laneW-2,y,4,34,2,'rgba(239,249,244,.85)')}
+ctx.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<10;i++){let y=(i*83+roadOffset*1.1)%H;ctx.fillRect(road.x+14,y,2,18)}
+if(speed>440){ctx.strokeStyle='rgba(220,252,255,'+Math.min(.3,(speed-440)/1250)+')';ctx.lineWidth=1;for(let i=0;i<12;i++){let y=(i*73+roadOffset*1.9)%H,x=road.x+12+(i*47)%(road.w-24);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+16+speed/55);ctx.stroke()}}
 }
-function drawItem(it,t){let x=laneX(it.lane),y=it.y,color=it.type==='nitro'?'#55f5ff':'#c78aff';ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(t/450)*.12);ctx.shadowColor=color;ctx.shadowBlur=17+Math.sin(t/150)*4;ctx.fillStyle=color;ctx.beginPath();if(it.type==='nitro'){ctx.moveTo(0,-17);ctx.lineTo(13,0);ctx.lineTo(0,17);ctx.lineTo(-13,0)}else{for(let i=0;i<8;i++){let a=i*Math.PI/4;ctx.lineTo(Math.cos(a)*(i%2?8:16),Math.sin(a)*(i%2?8:16))}}ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#06131c';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.type==='nitro'?'N':'S',0,1);ctx.restore()}
-function draw(t){ctx.save();if(shake>0){let f=shake/14;ctx.translate(Math.sin(t*.075)*shake*f,Math.cos(t*.091)*shake*f)}drawRoad();items.forEach(it=>drawItem(it,t));cars.forEach(c=>car(laneX(c.lane),c.y,c.color));car(player.x,player.y,t<turboUntil?'#6fffff':'#45f3ff',true,player.vx);
-if(shield){ctx.save();ctx.strokeStyle='#c78aff';ctx.lineWidth=4;ctx.shadowColor='#c78aff';ctx.shadowBlur=18;ctx.beginPath();ctx.ellipse(player.x,player.y,31,46,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
+function drawItem(it,t){let x=laneX(it.lane),y=it.y,color=it.type==='nitro'?'#00afc8':'#9862d5';ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(t/450)*.12);ctx.shadowColor=color;ctx.shadowBlur=17+Math.sin(t/150)*4;ctx.fillStyle=color;ctx.beginPath();if(it.type==='nitro'){ctx.moveTo(0,-17);ctx.lineTo(13,0);ctx.lineTo(0,17);ctx.lineTo(-13,0)}else{for(let i=0;i<8;i++){let a=i*Math.PI/4;ctx.lineTo(Math.cos(a)*(i%2?8:16),Math.sin(a)*(i%2?8:16))}}ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#06131c';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.type==='nitro'?'N':'S',0,1);ctx.restore()}
+function draw(t){ctx.save();if(shake>0){let f=shake/14;ctx.translate(Math.sin(t*.075)*shake*f,Math.cos(t*.091)*shake*f)}drawRoad();items.forEach(it=>drawItem(it,t));cars.forEach(c=>car(laneX(c.lane),c.y,c.color));car(player.x,player.y,t<turboUntil?'#ffd54f':'#f36e55',true,player.vx);
+if(shield){ctx.save();ctx.strokeStyle='#9862d5';ctx.lineWidth=4;ctx.shadowColor='#9862d5';ctx.shadowBlur=18;ctx.beginPath();ctx.ellipse(player.x,player.y,31,46,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
 particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
 if(flash>0){ctx.fillStyle='rgba(255,55,95,'+Math.min(.5,flash/24)+')';ctx.fillRect(0,0,W,H)}
 if(toast&&t<toastUntil){ctx.font='900 18px system-ui';ctx.textAlign='center';ctx.fillStyle='#04121a';ctx.fillRect(64,58,292,42);ctx.fillStyle='#8fffff';ctx.fillText(toast,W/2,86)}ctx.restore()}
@@ -131,12 +146,12 @@ if(carTimer<=0){spawnCar();carTimer=Math.max(.52,1.24-score/3000)}
 if(itemTimer<=0){spawnItem();itemTimer=2.8+Math.random()*1.5}
 for(let i=cars.length-1;i>=0;i--){let c=cars[i];c.y+=speed*c.factor*dt;if(c.y>H+60){cars.splice(i,1);score+=35;continue}if(Math.abs(laneX(c.lane)-player.x)<37&&Math.abs(c.y-player.y)<52){if(impact(c,t))break}}
 if(state==='crashing')return;
-for(let i=items.length-1;i>=0;i--){let it=items[i];it.y+=speed*dt;if(it.y>H+30){items.splice(i,1);continue}if(Math.abs(laneX(it.lane)-player.x)<32&&Math.abs(it.y-player.y)<45){if(it.type==='nitro'){turboUntil=t+3200;setToast('니트로! 가속 3초',t);playNitro()}else{shield=true;setToast('실드 획득! 충돌 1회 방어',t);playShield()}burst(laneX(it.lane),it.y,[it.type==='nitro'?'#55f5ff':'#c78aff','#fff'],15);items.splice(i,1)}}
+for(let i=items.length-1;i>=0;i--){let it=items[i];it.y+=speed*dt;if(it.y>H+30){items.splice(i,1);continue}if(Math.abs(laneX(it.lane)-player.x)<32&&Math.abs(it.y-player.y)<45){if(it.type==='nitro'){turboUntil=t+3200;setToast('니트로! 가속 3초',t);playNitro()}else{shield=true;setToast('실드 획득! 충돌 1회 방어',t);playShield()}burst(laneX(it.lane),it.y,[it.type==='nitro'?'#00afc8':'#9862d5','#fff'],15);items.splice(i,1)}}
 particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=350*dt;p.life-=dt});particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-38*dt);flash=Math.max(0,flash-52*dt);updateUI()
 }
-function finishCrash(){state='over';accelerating=braking=false;steering=0;let newRecord=Math.floor(score)>best;if(newRecord){best=Math.floor(score);localStorage.setItem('neonSprintBest',best);playRecord()}bestEl.textContent=String(best).padStart(4,'0');title.innerHTML=newRecord?'신기록!<br>대단해!':'충돌!<br>재도전?';message.innerHTML='점수 <b>'+Math.floor(score)+'</b> · 최고 <b>'+best+'</b><br>'+(newRecord?'새 최고 기록을 세웠어요!':'브레이크와 아이템으로 더 멀리 달려보세요.');startBtn.textContent='다시 달리기';overlay.classList.remove('hidden')}
-function frame(t){resizeCanvas();let dt=last?Math.min((t-last)/1000,.05):0;last=t;if(state==='playing'){update(dt,t)}else if(state==='crashing'){particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=350*dt;p.life-=dt});particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-38*dt);flash=Math.max(0,flash-52*dt);if(t-crashTime>680)finishCrash()}updateAudio(t);draw(t);requestAnimationFrame(frame)}
-function begin(){initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();score=0;speed=300;cars=[];items=[];particles=[];carTimer=.45;itemTimer=1.8;roadOffset=0;player.x=road.x+road.w/2;player.vx=0;turboUntil=0;shield=false;shake=flash=0;accelerating=braking=false;steering=0;state='playing';overlay.classList.add('hidden');updateUI()}
+function finishCrash(){stopMusic();state='over';accelerating=braking=false;steering=0;let newRecord=Math.floor(score)>best;if(newRecord){best=Math.floor(score);localStorage.setItem('neonSprintBest',best);playRecord()}bestEl.textContent=String(best).padStart(4,'0');title.innerHTML=newRecord?'신기록!<br>대단해!':'충돌!<br>재도전?';message.innerHTML='점수 <b>'+Math.floor(score)+'</b> · 최고 <b>'+best+'</b><br>'+(newRecord?'새 최고 기록을 세웠어요!':'브레이크와 아이템으로 더 멀리 달려보세요.');startBtn.textContent='다시 달리기';overlay.classList.remove('hidden')}
+function frame(t){resizeCanvas();let dt=last?Math.min((t-last)/1000,.05):0;last=t;if(state==='playing'){if(t>gullAt){playGull();gullAt=t+15000+Math.random()*13000}update(dt,t)}else if(state==='crashing'){particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=350*dt;p.life-=dt});particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-38*dt);flash=Math.max(0,flash-52*dt);if(t-crashTime>680)finishCrash()}updateAudio(t);draw(t);requestAnimationFrame(frame)}
+function begin(){initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();score=0;speed=300;cars=[];items=[];particles=[];carTimer=.45;itemTimer=1.8;roadOffset=0;player.x=road.x+road.w/2;player.vx=0;turboUntil=0;shield=false;shake=flash=0;accelerating=braking=false;steering=0;state='playing';gullAt=performance.now()+10000+Math.random()*5000;overlay.classList.add('hidden');startMusic();updateUI()}
 function move(dir){if(state==='playing')steering=dir}
 function setAccel(on,e){if(e)e.preventDefault();accelerating=!!on;updateUI()}
 function setBrake(on,e){if(e)e.preventDefault();braking=!!on;updateUI()}
