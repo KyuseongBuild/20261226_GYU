@@ -275,10 +275,10 @@ ctx.restore()
 function drawPalm(x,y,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#997247';ctx.beginPath();ctx.moveTo(-2,3);ctx.quadraticCurveTo(0,-8,2,-22);ctx.lineTo(5,-22);ctx.quadraticCurveTo(3,-8,4,3);ctx.closePath();ctx.fill();ctx.fillStyle='#2f8a58';for(let i=0;i<7;i++){let a=i*Math.PI/3.5;ctx.beginPath();ctx.ellipse(3+Math.cos(a)*10,-23+Math.sin(a)*8,11,3,a,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#f2bf4f';ctx.beginPath();ctx.arc(3,-23,4,0,Math.PI*2);ctx.fill();ctx.restore()}
 const routes=[
   {at:0,name:'햇살 해안',edge:'#59676c',center:'#899497',stripe:'#f7e6a8',page:'#d7f5f4'},
-  {at:500,name:'삼나무 숲',edge:'#334e48',center:'#667974',stripe:'#c8f28e',page:'#b6e1bb'},
-  {at:1250,name:'붉은 협곡',edge:'#67443e',center:'#94786c',stripe:'#ffdf87',page:'#f5bc8e'},
-  {at:2300,name:'노을 대교',edge:'#473856',center:'#766779',stripe:'#ffaf78',page:'#e6a7ba'},
-  {at:3600,name:'설산 고개',edge:'#475e7a',center:'#8299ae',stripe:'#aaf5ff',page:'#b7ddfa'}
+  {at:1000,name:'삼나무 숲',edge:'#334e48',center:'#667974',stripe:'#c8f28e',page:'#b6e1bb'},
+  {at:2500,name:'붉은 협곡',edge:'#67443e',center:'#94786c',stripe:'#ffdf87',page:'#f5bc8e'},
+  {at:4600,name:'노을 대교',edge:'#473856',center:'#766779',stripe:'#ffaf78',page:'#e6a7ba'},
+  {at:7200,name:'설산 고개',edge:'#475e7a',center:'#8299ae',stripe:'#aaf5ff',page:'#b7ddfa'}
 ];
 let stage=0,boundary=H;
 const routeLabel=document.getElementById('routeLabel');
@@ -456,26 +456,58 @@ if(state==='playing')routeHud();
 if(toast&&t<toastUntil){ctx.font='900 18px system-ui';ctx.textAlign='center';ctx.fillStyle='#04121a';ctx.fillRect(64,58,292,42);ctx.fillStyle='#8fffff';ctx.fillText(toast,W/2,86)}ctx.restore()}
 function pick(list){return list[Math.floor(Math.random()*list.length)]}
 // Cap the difficulty so the fastest car still has time to move one lane.
-function difficulty(){return Math.min(1,score/5000)}
+function difficulty(){return Math.min(1,score/10000)}
+const formations=['line','diagonal','convoy','split','zigzag'];
+let patterns=[],lastPattern='';
+function nextPattern(){
+  if(!patterns.length)patterns=formations.slice();
+  const pattern=pick(patterns.filter(p=>p!==lastPattern));
+  patterns.splice(patterns.indexOf(pattern),1);
+  lastPattern=pattern;
+  return pattern;
+}
 function spawnTraffic(){
-  // Every five rows cover every lane. Keep a connected route through successive rows.
+  // Cover every lane once per five groups. Keep the escape lane open for the entire group.
   if(!laneBag.length)laneBag=lanes.slice();
-  const first=laneBag.splice(Math.floor(Math.random()*laneBag.length),1)[0];
+  const pattern=nextPattern();
+  let first=pick(laneBag);
+  if(pattern==='diagonal')first=Math.random()<.5?Math.min(...laneBag):Math.max(...laneBag);
+  if(pattern==='zigzag')first=Math.min(...laneBag);
+  laneBag.splice(laneBag.indexOf(first),1);
   openLane=pick(lanes.filter(l=>l!==first && Math.abs(l-openLane)<=1));
-  const blocked=[first];
-  const density=1.35+1.85*Math.sqrt(difficulty());
-  const count=Math.floor(density+Math.random());
-  while(blocked.length<count){
-    blocked.push(pick(lanes.filter(l=>l!==openLane && !blocked.includes(l))));
+  const level=difficulty();
+  const count=Math.max(pattern==='line'?1:2,Math.floor(1.15+2.15*Math.sqrt(level)+Math.random()));
+  const free=lanes.filter(l=>l!==first && l!==openLane);
+  const group=[{lane:first,delay:0}];
+  for(let i=1;i<count;i++){
+    if(pattern==='convoy' && i===1){
+      group.push({lane:first,delay:125+Math.random()*50});
+      continue;
+    }
+    let lane=pick(free),delay=0;
+    if(pattern==='diagonal'){
+      lane=free.reduce((a,b)=>Math.abs(a-first)<Math.abs(b-first)?a:b);
+      delay=54*i;
+    }else if(pattern==='split'){
+      lane=free.reduce((a,b)=>Math.abs(a-first)>Math.abs(b-first)?a:b);
+      delay=i===1?0:95;
+    }else if(pattern==='zigzag'){
+      lane=i%2?Math.max(...free):Math.min(...free);
+      delay=86*i;
+    }
+    free.splice(free.indexOf(lane),1);
+    group.push({lane,delay});
   }
-  for(const lane of blocked){
-    cars.push({lane,y:-55,color:pick(['#ff4b91','#ffb84b','#8d7bff','#70ee9a'])});
+  for(const {lane,delay} of group){
+    cars.push({lane,y:-55-delay,color:pick(['#ff4b91','#ffb84b','#8d7bff','#70ee9a'])});
   }
   if(itemRows<=0){
-    items.push({lane:pick(lanes.filter(l=>!blocked.includes(l))),y:-55,type:Math.random()<.62?'nitro':'shield'});
+    items.push({lane:pick([openLane,...free]),y:-55,type:Math.random()<.62?'nitro':'shield'});
     itemRows=2+Math.floor(Math.random()*2);
   }
   itemRows--;
+  // Measure the next break from the last vehicle, including staggered starts.
+  return Math.max(...group.map(c=>c.delay))+365-70*level+Math.random()*95;
 }
 function touchesCar(c){
   // Slightly inset the two 40 x 68 bodies and round their corners.
@@ -498,11 +530,11 @@ const level=difficulty();
 let target=braking?80:dash?780:(t<turboUntil?700:(accelerating?520+80*level:300+145*level));speed+=(target-speed)*(1-Math.exp(-4.2*dt));
 let targetV=steering*315;player.vx+=(targetV-player.vx)*(1-Math.exp(-(steering?12:14)*dt));player.x+=player.vx*dt;let minX=road.x+28,maxX=road.x+road.w-28;if(player.x<minX){player.x=minX;player.vx=Math.max(0,player.vx)}if(player.x>maxX){player.x=maxX;player.vx=Math.min(0,player.vx)}
 roadOffset+=speed*worldDt;score+=worldDt*(speed/300)*36;
-boundary=Math.min(H,boundary+speed*worldDt);
+boundary=Math.min(H,boundary+Math.min(speed,H/3.5)*worldDt);
 if(routes[stage+1] && score>=routes[stage+1].at)setRoute(stage+1);
 const travel=speed*.82*worldDt;
 rowDistance-=travel;
-if(rowDistance<=0){spawnTraffic();rowDistance=380-85*level+Math.random()*35}
+if(rowDistance<=0)rowDistance=spawnTraffic();
 for(let i=cars.length-1;i>=0;i--){let c=cars[i];c.y+=travel;if(c.y>H+60){cars.splice(i,1);score+=magnet?70:35;continue}if(touchesCar(c)){
   if(dash){burst(laneX(c.lane),c.y,[c.color,'#ffe28a','#fff'],15);cars.splice(i,1);score+=35;continue}
   if(impact(c,t))break
@@ -540,7 +572,7 @@ function frame(t){resizeCanvas();let dt=last?Math.min((t-last)/1000,.05):0;last=
 function begin(){if(state==='playing'||state==='crashing')return;pending=null;entry.hidden=true;startBtn.blur();
 active=cooldown=wave=0;power.hidden=false;updatePower();
 garage.hidden=true;overlay.classList.remove('choosing');
-initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();score=0;setRoute(0);speed=300;cars=[];items=[];particles=[];rowDistance=110;itemRows=1;laneBag=[];openLane=Math.floor(road.lanes/2);toast="";roadOffset=0;player.x=road.x+road.w/2;player.vx=0;turboUntil=0;shield=false;shake=flash=0;accelerating=braking=false;steering=0;state='playing';gullAt=performance.now()+10000+Math.random()*5000;overlay.classList.add('hidden');startMusic();updateUI()}
+initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();score=0;setRoute(0);speed=300;cars=[];items=[];particles=[];rowDistance=110;itemRows=1;laneBag=[];patterns=[];lastPattern='';openLane=Math.floor(road.lanes/2);toast="";roadOffset=0;player.x=road.x+road.w/2;player.vx=0;turboUntil=0;shield=false;shake=flash=0;accelerating=braking=false;steering=0;state='playing';gullAt=performance.now()+10000+Math.random()*5000;overlay.classList.add('hidden');startMusic();updateUI()}
 power.addEventListener('click',()=>{power.blur();usePower()});
 changeCar.addEventListener('click',()=>{
   if(state!=='over')return;
