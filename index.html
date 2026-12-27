@@ -168,6 +168,23 @@ h1{color:#fff;text-shadow:none;font-weight:800}
  #challenge .tiers{margin:4px 0}
  .choosing #start{padding:9px}
 }
+#openRanks,#ranks button{border-radius:5px;color:#fff;background:#2d3640;box-shadow:none;padding:9px;font:700 12px system-ui;white-space:nowrap}
+#openRanks{color:#ffba96;border:1px solid #624637;background:#30231f}
+#publish{white-space:nowrap}
+#ranks{width:min(92%,380px);max-height:88dvh;padding:18px;background:#15191f;border:1px solid #454e58;border-radius:10px;color:#edf1f5}
+#ranks::backdrop{background:#05080dcc}
+#ranks h2{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;font:italic 900 22px system-ui}
+#ranks ol{padding:0;margin:0;list-style:none}
+#ranks li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:6px;align-items:center;padding:8px 6px;border-bottom:1px solid #313740;font-size:14px}
+#ranks li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ranks li i,#ranks li strong{font:700 14px monospace;color:#bdc7d3}
+#ranks li:nth-child(1) i,#ranks li:nth-child(1) strong{color:#ffd071}
+#ranks li:nth-child(2) i{color:#ddeaff}
+#ranks li:nth-child(3) i{color:#ee9561}
+#ranks li.mine{background:#39271f;box-shadow:inset 3px 0 #ff7344}
+#ranks p{margin:10px 0 0;color:#becad7;font:13px/1.5 system-ui;text-align:left}
+#ranks #myRank{color:#ffad86;font-weight:700}
+@media(max-width:400px){.board{gap:5px;padding:5px}.board svg{display:none}#openRanks,#publish{padding:8px 5px;font-size:11px}#leaderPoints{font-size:15px}}
 </style>
 </head>
 <body>
@@ -185,6 +202,7 @@ h1{color:#fff;text-shadow:none;font-weight:800}
 <div class="leader"><small id="boardScope">5차선 1위 · 이 브라우저</small><b id="leaderName" dir="auto">첫 기록에 도전하세요</b></div>
 <strong id="leaderPoints">—</strong>
 <button type="button" id="publish" hidden>기록 공개</button>
+<button type="button" id="openRanks" aria-haspopup="dialog">TOP 10</button>
 </aside>
 <div id="dash"><b id="speed">126</b><small>km/h</small><div id="tach"><i></i></div><b id="km">0.00</b><small>km</small><button class="tool" id="pause" disabled aria-label="일시정지">Ⅱ</button></div>
 <section class="game-shell">
@@ -210,6 +228,13 @@ h1{color:#fff;text-shadow:none;font-weight:800}
 </div>
 <div class="hint">← → / A D 연속 조향 · W 가속 · S 브레이크<br>Space 전용 아이템 · 근접 추월 시 충전 1초 단축</div>
 </main>
+<dialog id="ranks" aria-labelledby="ranksTitle">
+<h2 id="ranksTitle">COAST RUN / TOP 10 <button id="closeRanks" autofocus>닫기</button></h2>
+<ol id="rankList"></ol>
+<p id="myRank" aria-live="polite"></p>
+<p id="rankStatus"></p>
+<p>닉네임별 최고 기록만 표시해요. 동점이면 먼저 등록한 기록이 앞서요.</p>
+</dialog>
 <dialog id="options" aria-labelledby="optionsTitle">
 <h2 id="optionsTitle">주행 설정</h2>
 <label>출발 카운트다운<input type="checkbox" id="countOpt"></label>
@@ -351,13 +376,47 @@ function saveLeader(record){
 const boardURL='https://script.google.com/macros/s/AKfycbzLVwwYrXjzMSLBf2nAhPPcvpDqGVz8RgPk7jnHGYVcbN-wAetR6IS-2_JNGIGX590/exec';
 const scopeLabel=document.getElementById('boardScope'),publishBtn=document.getElementById('publish');
 let champion=null,boardBusy=false,boardOffline=false;
+const ranks=document.getElementById('ranks'),openRanks=document.getElementById('openRanks');
+const rankList=document.getElementById('rankList');
+function localName(){return (leader.name||'익명 드라이버').trim().normalize('NFC')}
+function rankOf(rows){return rows.findIndex(r=>r.name.normalize('NFC')===localName()&&r.score===leader.score)}
+function eligible(rows){
+  return leader.score>0 && (rows.length<10||leader.score>rows[9].score)
+    && !rows.some(r=>r.name.normalize('NFC')===localName()&&r.score>=leader.score);
+}
+function showRanks(){
+  const rows=champion?.rows||[],mine=rankOf(rows);
+  rankList.replaceChildren();
+  rows.forEach((r,i)=>{
+    const li=document.createElement('li');
+    if(i===mine)li.className='mine';
+    const n=document.createElement('i'),name=document.createElement('b'),points=document.createElement('strong');
+    n.textContent=String(i+1).padStart(2,'0');name.textContent=r.name;name.dir='auto';
+    points.textContent=r.score.toLocaleString('ko-KR')+'점';
+    li.append(n,name,points);rankList.append(li);
+  });
+  document.getElementById('myRank').textContent=!leader.score?'첫 레이스에 도전하세요':
+    '이 기기 최고 '+leader.score.toLocaleString('ko-KR')+'점'+(!champion?'':mine>=0?' · 전체 '+(mine+1)+'위':
+    pending?' · 닉네임 등록 대기':eligible(rows)?' · 전광판에서 공개 가능':
+    rows.some(r=>r.name.normalize('NFC')===localName())?' · 같은 닉네임에 더 높은 기록이 있어요':' · 순위권 기록을 갱신해 보세요');
+  document.getElementById('rankStatus').textContent=boardOffline?'연결 지연 · 최신 순위를 확인할 수 없어요':
+    boardBusy?'순위 확인 중…':!rows.length?'첫 공개 기록을 기다리고 있어요':rows.length<10?'남은 자리 '+(10-rows.length)+'개':
+    '순위 진입 기준 '+(rows[9].score+1).toLocaleString('ko-KR')+'점 이상';
+}
+openRanks.addEventListener('click',()=>{
+  if(!['ready','over'].includes(state))return;
+  readLeader();showRanks();ranks.showModal();syncBoard();
+});
+document.getElementById('closeRanks').onclick=()=>ranks.close();
 function renderBoard(){
   const shown=champion||leader;
   scopeLabel.textContent=(champion?'전체 1위':'이 기기 1위')+(boardOffline?' · 연결 지연':boardURL&&!champion?' · 확인 중':'');
   leaderName.textContent=shown.score ? shown.name||'익명 드라이버' : '첫 기록에 도전하세요';
   leaderPoints.textContent=shown.score ? shown.score.toLocaleString('ko-KR')+'점' : '—';
-  publishBtn.hidden=!boardURL||!leader.score||leader.score<=(champion?.score||0)||!!pending||!['ready','over'].includes(state);
+  openRanks.hidden=!['ready','over'].includes(state);
+  publishBtn.hidden=!boardURL||!eligible(champion?.rows||[])||!!pending||openRanks.hidden;
   publishBtn.disabled=boardBusy;
+  if(ranks.open)showRanks();
 }
 async function syncBoard(record){
   if(!boardURL||boardBusy)return;
@@ -369,16 +428,18 @@ async function syncBoard(record){
     if(!response.ok)throw Error();
     const data=await response.json();
     if(!Number.isSafeInteger(data.score)||data.score<0||typeof data.name!=='string'||data.name.length>12)throw Error();
+    if(!Array.isArray(data.rows)||data.rows.length>10||data.rows.some(r=>!Number.isSafeInteger(r.score)||r.score<1||typeof r.name!=='string'||r.name.length>12))throw Error();
     champion=data;boardOffline=false;
   }catch{boardOffline=true}
   finally{clearTimeout(timer);boardBusy=false;renderBoard()}
 }
 publishBtn.addEventListener('click',async()=>{
   if(boardBusy)return;
-  const record={name:leader.name||'익명 드라이버',score:leader.score};
+  const record={name:localName(),score:leader.score};
   if(!confirm(record.name+' · '+record.score+'점을 Google에 저장하고 전체 전광판에 공개할까요?'))return;
   await syncBoard(record);
   if(boardOffline)alert('등록 결과를 확인하지 못했어요. 기기 기록은 유지됩니다. 잠시 후 다시 시도해 주세요.');
+  else if(!openRanks.hidden&&!options.open&&!ranks.open){showRanks();ranks.showModal()}
 });
 if(boardURL){
   document.querySelector('label[for="nickname"]').textContent='기기 기록용 닉네임 · 등록 후 전광판에서 공개 가능';
@@ -1221,7 +1282,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 function begin(){if(!['over','ready'].includes(state)||options.open)return;pending=null;entry.hidden=true;startBtn.blur();
-  publishBtn.hidden=true;
+  publishBtn.hidden=openRanks.hidden=true;
 active=cooldown=wave=0;power.hidden=false;updatePower();
 garage.hidden=true;overlay.classList.remove('choosing');
 initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();score=0;resetRaceEvents();setRoute(0);speed=300;cars=[];items=[];particles=[];rowDistance=110;itemRows=1;laneBag=[];patterns=[];lastPattern='';openLane=Math.floor(road.lanes/2);toast="";roadOffset=0;player.x=road.x+road.w/2;player.vx=0;turboUntil=0;shield=false;shake=flash=0;accelerating=braking=false;steering=0;distance=peak=raceSeconds=clock=0;last=0;pauseBtn.disabled=false;
@@ -1319,6 +1380,7 @@ function controlKey(e){
   return Object.keys(prefs.keys).find(a=>prefs.keys[a]===k);
 }
 document.addEventListener('keydown',e=>{
+  if(ranks.open)return;
   if(e.isComposing||entry.contains(e.target)||e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.key.toLowerCase();
   if(options.open){
