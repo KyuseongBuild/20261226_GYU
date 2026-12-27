@@ -149,6 +149,25 @@ h1{color:#fff;text-shadow:none;font-weight:800}
 .controls button.active{background:#e3552f;color:#fff;box-shadow:none;filter:none}
 #power{background:#0e1115ee;border:1px solid #ffffff61;border-radius:5px}
 @media(orientation:landscape) and (max-height:620px){.wrap{width:100%}}
+#challenge{margin:0 auto 10px;padding:9px 12px;border:1px solid #424952;border-radius:5px;background:#11151a;text-align:left;font-size:12px;color:#ecf0f5}
+#challenge header{display:flex;justify-content:space-between;margin:0 0 6px;font-size:11px;color:#afbbc9}
+#challenge strong{color:#ff996f}
+#challenge .tiers{display:flex;gap:5px;margin:7px 0 4px}
+#challenge .tiers span{flex:1;text-align:center;padding:4px 0;background:#252b33;border-bottom:2px solid var(--metal);color:#c5cdd5}
+#challenge .tiers .earned{background:var(--metal);color:#10151b;font-weight:900}
+#challenge small{color:#adb8c5}
+#result .medalResult{grid-column:1/-1;color:#ffcf88}
+@media(max-height:820px),(max-width:400px){
+ .overlay.choosing{padding:7px}
+ .choosing .eyebrow,.model small{display:none}
+ .choosing h1{margin:3px 0 8px}
+ .fleet{gap:5px}.model{padding:4px}.model svg{height:36px}
+ #spec{margin:6px 0;min-height:0;line-height:1.35}
+ #challenge{padding:6px 8px;margin-bottom:6px}
+ #challenge header{padding:0;margin-bottom:3px}
+ #challenge .tiers{margin:4px 0}
+ .choosing #start{padding:9px}
+}
 </style>
 </head>
 <body>
@@ -175,6 +194,7 @@ h1{color:#fff;text-shadow:none;font-weight:800}
 <div id="garage">
 <div class="fleet" role="group" aria-label="레이싱 차량 선택"></div>
 <div id="spec" aria-live="polite"></div>
+<div id="challenge" aria-live="polite"></div>
 </div><p id="message">5차선 해안 도로에서 차량을 피하세요.<br>차선을 걸치면 양쪽 차량과 부딪힐 수 있어요.</p>
 <div id="result" hidden></div><form id="entry" hidden>
 <label for="nickname">전광판에 올릴 닉네임</label>
@@ -242,8 +262,44 @@ function portrait(m){
     <path d="M140 38h12v4h-15ZM5 43h149v3H5Z" fill="#080e15"/>
     ${wheel(33)}${wheel(124)}</svg>`;
 }
+const trials={
+  dash:{task:'불꽃 돌진으로 차량 돌파',unit:'대',targets:[1,3,6]},
+  pulse:{task:'충격파로 차량 밀어내기',unit:'대',targets:[2,6,12]},
+  slow:{task:'타임 슬로우 중 차량 추월',unit:'대',targets:[1,4,8]},
+  magnet:{task:'점수 자석 작동 중 아이템 획득',unit:'개',targets:[1,2,4]}
+};
+const medals=['도전 중','브론즈','실버','골드'],finishes=['','#db9666','#c7dcf2','#ffd066'];
+let trialCount=0,trialBest=0,trialStart=0,trialFlash=0,trialSaved=true;
+const levelFor=n=>trials[model.id].targets.filter(goal=>n>=goal).length;
+const trialKey=()=> 'coast.trial.v1.'+model.id;
+const trialMemory=new Map();
+function showTrial(){
+  const {task,unit,targets}=trials[model.id];
+  const tier=levelFor(trialBest);
+  document.getElementById('challenge').innerHTML='<header><strong>차량 미션 · '+medals[tier]+'</strong>최고 '+trialBest+unit+'</header>한 판 동안 '+task+
+    '<div class="tiers">'+targets.map((goal,i)=>'<span style="--metal:'+finishes[i+1]+'" class="'+(tier>i?'earned':'')+'">'+medals[i+1]+' '+goal+unit+'</span>').join('')+
+    '</div><small>메달 색상으로 차량 장식 해제 · 이 기기에 저장</small>';
+}
+function countTrial(){
+  const before=levelFor(trialCount);
+  trialCount++;
+  if(trialCount>trialBest){
+    trialBest=trialCount;trialMemory.set(model.id,trialBest);
+    try{localStorage.setItem(trialKey(),String(trialBest));trialSaved=true}catch{trialSaved=false}
+  }
+  if(levelFor(trialCount)>before){
+    trialFlash=2;
+    tone(710,1230,.22,'triangle',.065);
+  }
+}
 function choose(m){
   model=m;
+  trialBest=trialMemory.get(m.id)||0;
+  try{
+    const n=Number(localStorage.getItem(trialKey()));
+    if(Number.isSafeInteger(n)&&n>trialBest)trialBest=n;
+  }catch{}
+  showTrial();
   Array.from(fleet.children).forEach((btn,i)=>btn.setAttribute('aria-pressed',String(models[i]===m)));
   spec.innerHTML='<b>'+m.item+' · 재충전 12초</b>'+m.detail;
   power.style.setProperty('--accent',m.accent);
@@ -430,7 +486,12 @@ function car(x,y,color,playerCar=false,turn=0){
     }else if(type==='slow'){
       roundedRect(-11,0,22,12,3,glass);roundedRect(-20,25,40,3,1,'#17222c');
     }else for(let i=13;i<24;i+=3)roundedRect(-12,i,24,1,0,'#9faeb8');
-    fill('M-7 40 L0 36 L7 40 L0 39Z','#fff');
+    const finish=finishes[levelFor(trialBest)];
+    if(finish){
+      fill('M-14 -25 L-9 -28 H9 L14 -25 L10 -22 H-10Z',finish);
+      for(const x of [-18,15])roundedRect(x,1,3,18,1,finish);
+    }
+    fill('M-7 40 L0 36 L7 40 L0 39Z',finish||'#fff');
   }
   ctx.restore();
 }
@@ -757,6 +818,7 @@ function usePower(){
     cars=cars.filter(c=>{
       if(c.y < -c.half || c.y>player.y+34)return true;
       burst(c.x+bend(c.y),c.y,[model.accent,'white',c.color],14);
+      if(c.kind!=='works'&&c.kind!=='wreck'&&!c.passed)countTrial();
       points(35);
       return false;
     });
@@ -807,10 +869,12 @@ const instructions={chase:'4대 추월하면 +300',works:'주황색 차단벽 �
 let eventPool=[],eventKind='',eventTime=0,rest=9,pursuit=0,patrolX=210;
 let combo=0,comboLeft=0,maxCombo=0,closePasses=0,bonusText='',bonusTime=0;
 function resetRaceEvents(){
+  trialStart=trialBest;trialCount=trialFlash=0;
   eventPool=[];eventKind='';eventTime=0;rest=9;pursuit=0;patrolX=W/2;
   combo=comboLeft=maxCombo=closePasses=bonusTime=0;bonusText='';
 }
 function tickEvents(dt,t){
+  trialFlash=Math.max(0,trialFlash-dt);
   comboLeft=Math.max(0,comboLeft-dt);
   if(!comboLeft)combo=0;
   bonusTime=Math.max(0,bonusTime-dt);
@@ -836,6 +900,7 @@ function points(value){score+=value*(eventKind==='gold'?2:1)}
 function passCar(c,magnet,t){
   c.passed=true;
   if(c.kind==='works'||c.kind==='wreck')return;
+  if(model.id==='slow'&&active>0)countTrial();
   let value=35;
   if(c.close){
     combo=Math.min(5,combo+1);comboLeft=4;
@@ -880,6 +945,17 @@ function eventScenery(t){
 }
 function eventHud(){
   ctx.save();ctx.textAlign='center';ctx.font='bold 13px system-ui';
+  if(!eventKind||trialFlash){
+    const {task,unit,targets}=trials[model.id],tier=levelFor(trialCount);
+    const y=eventKind?76:46;
+    if(!eventKind||clock>=toastUntil){
+      roundedRect(54,y,312,26,6,'#11151beb');
+      ctx.fillStyle=finishes[tier]||'#c7d1dc';
+      ctx.fillText(trialFlash?medals[tier]+' 메달 획득  ·  '+trialCount+unit:
+        task+'   '+trialCount+(tier===3?' '+unit+' · 골드':' / '+targets[tier]+unit),210,y+18);
+      if(tier<3)roundedRect(59,y+24,302*trialCount/targets[tier],2,1,finishes[tier+1]);
+    }
+  }
   if(eventKind){
     const detail=eventKind==='chase'?pursuit+'/4대 추월 · 성공 +300':instructions[eventKind];
     roundedRect(54,46,312,26,7,'#11151bed');
@@ -1076,7 +1152,10 @@ for(let i=cars.length-1;i>=0;i--){
   advanceCar(c,travel);
   if(c.y>H+60){cars.splice(i,1);continue}
   if(touchesCar(c)){
-    if(dash){burst(c.x+bend(c.y),c.y,[c.color,'#ffe28a','#fff'],15);cars.splice(i,1);points(35);continue}
+    if(dash){
+      if(!c.passed&&c.kind!=='works'&&c.kind!=='wreck')countTrial();
+      burst(c.x+bend(c.y),c.y,[c.color,'#ffe28a','#fff'],15);cars.splice(i,1);points(35);continue
+    }
     if(impact(c,t))break;
     continue;
   }
@@ -1091,13 +1170,19 @@ if(it.pulled){
   it.x+=(player.x-bend(it.y)-it.x)*(1-Math.exp(-20*dt));
   it.y+=(player.y-it.y)*(1-Math.exp(-15*dt));
 }
-if(it.y>H+30){items.splice(i,1);continue}if(Math.abs((it.x??laneX(it.lane))+bend(it.y)-player.x)<32&&Math.abs(it.y-player.y)<45){if(it.type==='nitro'){turboUntil=t+3200;setToast('니트로! 가속 3초',t);playNitro()}else{shield=true;setToast('실드 획득! 충돌 1회 방어',t);playShield()}burst((it.x??laneX(it.lane))+bend(it.y),it.y,[it.type==='nitro'?'#00afc8':'#9862d5','#fff'],15);items.splice(i,1)}}
+if(it.y>H+30){items.splice(i,1);continue}if(Math.abs((it.x??laneX(it.lane))+bend(it.y)-player.x)<32&&Math.abs(it.y-player.y)<45){if(magnet)countTrial();if(it.type==='nitro'){turboUntil=t+3200;setToast('니트로! 가속 3초',t);playNitro()}else{shield=true;setToast('실드 획득! 충돌 1회 방어',t);playShield()}burst((it.x??laneX(it.lane))+bend(it.y),it.y,[it.type==='nitro'?'#00afc8':'#9862d5','#fff'],15);items.splice(i,1)}}
 particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=350*dt;p.life-=dt});particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-38*dt);flash=Math.max(0,flash-52*dt);updateUI()
 }
 function finishCrash(){
   stopMusic();state='over';pauseBtn.disabled=true;
   const result=byId('result');result.hidden=false;
   result.innerHTML=[['주행거리',distance.toFixed(2)+' km'],['최고속도',Math.round(peak)+' km/h'],['주행 시간',raceSeconds.toFixed(1)+' s'],['근접 추월',closePasses+'회 · ×'+maxCombo]].map(([key,val])=>'<span>'+key+'<b>'+val+'</b></span>').join('');
+  const trialResult=document.createElement('span');
+  trialResult.className='medalResult';
+  const tier=levelFor(trialCount);
+  trialResult.textContent=trials[model.id].task+' '+trialCount+trials[model.id].unit+' · '+medals[tier]+
+    (tier>levelFor(trialStart)?' 장식 해제!':'')+(trialSaved?'':' (이번 탭만 저장)');
+  result.append(trialResult);
   power.hidden=true;changeCar.hidden=false;
   caption.textContent=model.name+' / '+routes[stage].name;accelerating=braking=false;steering=0;
   updateUI();readLeader();
@@ -1149,6 +1234,7 @@ power.addEventListener('click',()=>{power.blur();usePower()});
 changeCar.addEventListener('click',()=>{
   if(state!=='over')return;
   state='ready';setRoute(0);pending=null;entry.hidden=true;changeCar.hidden=true;
+  showTrial();
   renderBoard();
   byId('result').hidden=true;garage.hidden=false;overlay.classList.add('choosing');
   caption.textContent='COAST RUN / GARAGE';title.textContent='차량을 선택하세요';
