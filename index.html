@@ -118,6 +118,7 @@ body{background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,#1e242a 93%,v
 .board{border-left:3px solid #ff6338}
 .board svg{fill:#b5bbc5;width:20px}
 .board small{color:#9eaab7;font-size:10px}
+#publish{padding:8px;font-size:12px;color:#fff;background:#34404d;box-shadow:none;border-radius:4px}
 #leaderPoints{font-size:18px;color:#e5e9ee;text-shadow:none}
 #dash{background:#0a0d10}
 #speed{color:#fff}
@@ -162,8 +163,9 @@ h1{color:#fff;text-shadow:none;font-weight:800}
 </header>
 <aside class="board" aria-label="5차선 최고 기록" aria-live="polite">
 <svg viewBox="0 0 32 28" aria-hidden="true"><path d="M2 5l8 7 6-11 6 11 8-7-4 16H6zM6 23h20v3H6z"/></svg>
-<div class="leader"><small>5차선 1위 · 이 브라우저</small><b id="leaderName" dir="auto">첫 기록에 도전하세요</b></div>
+<div class="leader"><small id="boardScope">5차선 1위 · 이 브라우저</small><b id="leaderName" dir="auto">첫 기록에 도전하세요</b></div>
 <strong id="leaderPoints">—</strong>
+<button type="button" id="publish" hidden>기록 공개</button>
 </aside>
 <div id="dash"><b id="speed">126</b><small>km/h</small><div id="tach"><i></i></div><b id="km">0.00</b><small>km</small><button class="tool" id="pause" disabled aria-label="일시정지">Ⅱ</button></div>
 <section class="game-shell">
@@ -281,8 +283,7 @@ function readLeader(){
     message.textContent='다른 탭에서 전광판 기록이 갱신됐어요.';
     startBtn.textContent='다시 달리기';
   }
-  leaderName.textContent=leader.score ? leader.name||'익명 드라이버' : '첫 기록에 도전하세요';
-  leaderPoints.textContent=leader.score ? leader.score.toLocaleString('ko-KR')+'점' : '—';
+  renderBoard();
   bestEl.textContent=String(leader.score).padStart(4,'0');
 }
 function saveLeader(record){
@@ -290,6 +291,45 @@ function saveLeader(record){
   try{localStorage.setItem(recordKey,JSON.stringify(record));volatile=false}
   catch{volatile=true}
   readLeader();
+}
+const boardURL='https://script.google.com/macros/s/AKfycbzLVwwYrXjzMSLBf2nAhPPcvpDqGVz8RgPk7jnHGYVcbN-wAetR6IS-2_JNGIGX590/exec';
+const scopeLabel=document.getElementById('boardScope'),publishBtn=document.getElementById('publish');
+let champion=null,boardBusy=false,boardOffline=false;
+function renderBoard(){
+  const shown=champion||leader;
+  scopeLabel.textContent=(champion?'전체 1위':'이 기기 1위')+(boardOffline?' · 연결 지연':boardURL&&!champion?' · 확인 중':'');
+  leaderName.textContent=shown.score ? shown.name||'익명 드라이버' : '첫 기록에 도전하세요';
+  leaderPoints.textContent=shown.score ? shown.score.toLocaleString('ko-KR')+'점' : '—';
+  publishBtn.hidden=!boardURL||!leader.score||leader.score<=(champion?.score||0)||!!pending||!['ready','over'].includes(state);
+  publishBtn.disabled=boardBusy;
+}
+async function syncBoard(record){
+  if(!boardURL||boardBusy)return;
+  boardBusy=true;renderBoard();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+    const response=await fetch(boardURL,{signal:controller.signal,credentials:'omit',cache:'no-store',
+      ...(record?{method:'POST',body:JSON.stringify(record)}:{})});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(!Number.isSafeInteger(data.score)||data.score<0||typeof data.name!=='string'||data.name.length>12)throw Error();
+    champion=data;boardOffline=false;
+  }catch{boardOffline=true}
+  finally{clearTimeout(timer);boardBusy=false;renderBoard()}
+}
+publishBtn.addEventListener('click',async()=>{
+  if(boardBusy)return;
+  const record={name:leader.name||'익명 드라이버',score:leader.score};
+  if(!confirm(record.name+' · '+record.score+'점을 Google에 저장하고 전체 전광판에 공개할까요?'))return;
+  await syncBoard(record);
+  if(boardOffline)alert('등록 결과를 확인하지 못했어요. 기기 기록은 유지됩니다. 잠시 후 다시 시도해 주세요.');
+});
+if(boardURL){
+  document.querySelector('label[for="nickname"]').textContent='기기 기록용 닉네임 · 등록 후 전광판에서 공개 가능';
+  setInterval(()=>{if(!document.hidden)syncBoard()},30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncBoard()});
+  window.addEventListener('online',()=>syncBoard());
+  syncBoard();
 }
 readLeader();
 window.addEventListener('storage',e=>{if(e.key===recordKey)readLeader()});
@@ -303,7 +343,7 @@ entry.addEventListener('submit',e=>{
   pending=null;
   saveLeader({...leader,name});
   entry.hidden=true;
-  message.textContent=name+' · '+leader.score+'점 등록 완료'+(volatile?' (이 탭에서만 유지)':'');
+  message.textContent=name+' · '+leader.score+'점'+(volatile?' (이 탭에서만 유지)':' 기기 저장 완료')+(publishBtn.hidden?'':' · 상단의 ‘기록 공개’를 눌러 공유하세요.');
   startBtn.textContent='다시 달리기';
   startBtn.focus({preventScroll:true});
 });
@@ -1068,7 +1108,7 @@ function finishCrash(){
     nickname.value='';nickname.setCustomValidity('');playRecord();
   }
   entry.hidden=!pending;
-  title.textContent=pending?'새로운 1위!':'다시 도전할까요?';
+  title.textContent=pending?'개인 최고 기록!':'다시 도전할까요?';
   message.textContent=points+'점 · 최고 '+leader.score+'점'+(volatile?' (이 탭에서만 유지)':'');
   startBtn.textContent=pending?'익명으로 남기고 다시 달리기':'다시 달리기';
   overlay.classList.remove('hidden');
@@ -1096,6 +1136,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 function begin(){if(!['over','ready'].includes(state)||options.open)return;pending=null;entry.hidden=true;startBtn.blur();
+  publishBtn.hidden=true;
 active=cooldown=wave=0;power.hidden=false;updatePower();
 garage.hidden=true;overlay.classList.remove('choosing');
 initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();score=0;resetRaceEvents();setRoute(0);speed=300;cars=[];items=[];particles=[];rowDistance=110;itemRows=1;laneBag=[];patterns=[];lastPattern='';openLane=Math.floor(road.lanes/2);toast="";roadOffset=0;player.x=road.x+road.w/2;player.vx=0;turboUntil=0;shield=false;shake=flash=0;accelerating=braking=false;steering=0;distance=peak=raceSeconds=clock=0;last=0;pauseBtn.disabled=false;
@@ -1108,6 +1149,7 @@ power.addEventListener('click',()=>{power.blur();usePower()});
 changeCar.addEventListener('click',()=>{
   if(state!=='over')return;
   state='ready';setRoute(0);pending=null;entry.hidden=true;changeCar.hidden=true;
+  renderBoard();
   byId('result').hidden=true;garage.hidden=false;overlay.classList.add('choosing');
   caption.textContent='COAST RUN / GARAGE';title.textContent='차량을 선택하세요';
   startBtn.textContent='레이스 시작';
